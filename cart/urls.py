@@ -1,5 +1,6 @@
 from django.urls import path
 from .views import add_multiple_to_cart_api
+from .views import RegisterView
 from .views import (
     home, 
     cart_page, 
@@ -36,4 +37,5 @@ urlpatterns = [
     path('api/orders/', OrderListAPIView.as_view(), name='order-list-api'),
     path('api/orders/<int:pk>/', OrderDetailAPIView.as_view(), name='order-detail-api'),
     path('api/add-multiple-to-cart/', add_multiple_to_cart_api, name='add_multiple_to_cart_api'),
+    path('api/register/', RegisterView.as_view(), name='register'),
 ]

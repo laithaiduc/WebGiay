@@ -1,15 +1,5 @@
-# Database
-db.sqlite3
-*.sqlite3
-
-# Python cache
-__pycache__/
-*.pyc
-
-# Environment folders
 venv/
-env/
-myenv/
-
-# Static files collected by Django
-staticfiles/
+*.pyc
+__pycache__/
+db.sqlite3
+.vscode/

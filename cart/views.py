@@ -5,9 +5,10 @@ import json
 from django.db import transaction
 from rest_framework import generics # nhập các lớp view có sẵn, cực kì mạnh  mẽ của DJANGO REST FRAMEWORK để tạo API
 from .models import Product, CartItem , Order, OrderItem # nhập các model đã tạo
-from .serializers import ProductSerializer, CartItemSerializer, OrderSerializer # nhập các người phiên dịch để chuyển dữ liệu sang JSON cho API
+from .serializers import ProductSerializer, CartItemSerializer, OrderSerializer, RegisterSerializer # nhập các người phiên dịch để chuyển dữ liệu sang JSON cho API
 from .forms import AddToCartForm # nhập form để người dùng điền thông tin
-from rest_framework.permissions import IsAuthenticated # nhập người bảo vệ để yêu cầu xác thực cho API
+from rest_framework.permissions import IsAuthenticated, AllowAny
+from django.contrib.auth.models import User
 
 
 def home(request): # hiện trang chủ
@@ -21,7 +22,8 @@ def cart_page(request): # hiển thị trang giỏ hàng
     return render(request, 'cart/cart.html', {
         'items': items,
         'total': total
-    })
+    }
+    )
 
 
 def product_detail_view(request, product_id):
@@ -165,3 +167,8 @@ class OrderDetailAPIView(generics.RetrieveAPIView):
     """API để lấy chi tiết của một đơn hàng."""
     queryset = Order.objects.all()
     serializer_class = OrderSerializer
+
+class RegisterView(generics.CreateAPIView):
+    queryset = User.objects.all()
+    permission_classes = (AllowAny,) # cho phép ai cũng được đăng kí
+    serializer_class = RegisterSerializer

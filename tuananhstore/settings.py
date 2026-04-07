@@ -15,7 +15,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-e8*o0jhr*$z4yg@y^v+^h3vr^p&seu#&mncnd(1#yypcp37mo@'
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']
 
 
 # Application definition
@@ -31,9 +31,11 @@ INSTALLED_APPS = [
     'rest_framework',
     'django.contrib.humanize',
     'rest_framework_simplejwt',
+    'corsheaders',
 ]
 
 MIDDLEWARE = [
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -67,7 +69,7 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': 'tuananhstore_db',         # Tên database bạn đã tạo
-        'USER': 'tuananhstore',            # Tên user bạn đã tạo
+        'USER': 'postgres',            # Tên user bạn đã tạo
         'PASSWORD': '23042006',     # Mật khẩu bạn đặt cho tuananh_user
         'HOST': 'localhost',               # Giữ nguyên
         'PORT': '5432',                    # Port mặc định của Postgres
@@ -129,3 +131,25 @@ REST_FRAMEWORK = {
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     )
 }
+
+# Cho phép tất cả các địa chỉ (Dùng khi làm bài tập lớn cho tiện)
+CORS_ALLOW_ALL_ORIGINS = True 
+
+# Hoặc nếu muốn an toàn hơn, chỉ cho phép IP máy của bạn mình:
+# CORS_ALLOWED_ORIGINS = [
+#     "http://localhost:3000",  # Nếu bạn ấy dùng React
+#     "http://127.0.0.1:5500",  # Nếu bạn ấy dùng Live Server của VS Code
+# ]
+
+# Cho phép gửi các Header đặc biệt (như Authorization chứa Token)
+CORS_ALLOW_HEADERS = [
+    'accept',
+    'accept-encoding',
+    'authorization',
+    'content-type',
+    'dnt',
+    'origin',
+    'user-agent',
+    'x-csrftoken',
+    'x-requested-with',
+]

@@ -13,6 +13,7 @@ urlpatterns = [
 
     # URL để lấy token (đăng nhập)
     path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/login/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     # URL để làm mới token
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
 
