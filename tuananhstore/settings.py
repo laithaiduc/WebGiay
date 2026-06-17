@@ -11,6 +11,8 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 from pathlib import Path
+import dj_database_url
+import os
 BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-e8*o0jhr*$z4yg@y^v+^h3vr^p&seu#&mncnd(1#yypcp37mo@'
 DEBUG = True
@@ -66,14 +68,10 @@ WSGI_APPLICATION = 'tuananhstore.wsgi.application'
 
 
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'tuananhstore_db',         # Tên database bạn đã tạo
-        'USER': 'postgres',            # Tên user bạn đã tạo
-        'PASSWORD': '23042006',     # Mật khẩu bạn đặt cho tuananh_user
-        'HOST': 'localhost',               # Giữ nguyên
-        'PORT': '5432',                    # Port mặc định của Postgres
-    }
+    'default': dj_database_url.config(
+        default='sqlite:///db.sqlite3',
+        conn_max_age=600
+    )
 }
 
 
@@ -121,6 +119,10 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Thêm dòng này để chỉ cho Django biết kho chứa ảnh của bạn ở đâu
 STATICFILES_DIRS = [BASE_DIR / "static"]
 
+import os
+MEDIA_URL = '/media/'
+MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+
 REST_FRAMEWORK = {
     # Yêu cầu TẤT CẢ các API view phải được xác thực theo mặc định
     'DEFAULT_PERMISSION_CLASSES': (
@@ -153,3 +155,10 @@ CORS_ALLOW_HEADERS = [
     'x-csrftoken',
     'x-requested-with',
 ]
+
+# Tăng thời gian sống của Token để tiện test
+from datetime import timedelta
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(days=1),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+}
