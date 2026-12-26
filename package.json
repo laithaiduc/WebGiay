@@ -1,0 +1,13 @@
+{
+  "dependencies": {
+    "@fontsource-variable/manrope": "6.0.0",
+    "@fontsource/barlow-condensed": "6.0.0",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "scripts": {
+    "build": "esbuild frontend/viewer.js --bundle --format=esm --minify --outfile=static/js/viewer.js"
+  }
+}

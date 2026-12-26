@@ -1,0 +1,57 @@
+<div class="filter-bar">
+  <button type="button" class="open-filters" aria-haspopup="dialog" aria-controls="filters">
+    <svg aria-hidden="true"><use href="#sort"/></svg>Bộ lọc{% if chips %} ({{ chips|length }}){% endif %}
+  </button>
+  <form class="sort" action="#products">
+    {% for key,value in retained %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+    <select name="sort" aria-label="Sắp xếp theo giá">
+      <option value="">Sắp xếp</option>
+      <option value="asc" {% if sort == 'asc' %}selected{% endif %}>Giá tăng dần</option>
+      <option value="desc" {% if sort == 'desc' %}selected{% endif %}>Giá giảm dần</option>
+    </select>
+    <noscript><button>Sắp xếp</button></noscript>
+  </form>
+</div>
+<dialog id="filters" aria-labelledby="filter-title">
+  <form method="get" action="#products">
+    <div class="dialog-head">
+      <h2 id="filter-title">Bộ lọc</h2>
+      <button type="button" class="icon" aria-label="Đóng bộ lọc" autofocus><svg><use href="#close"/></svg></button>
+    </div>
+    {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+    {% if saved %}<input type="hidden" name="saved" value="1">{% endif %}
+    {% if sort %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
+    <div class="filter-fields">
+      <fieldset>
+        <legend>Loại giày</legend>
+        {% for key,label in categories.items %}
+        <label><input type="checkbox" name="category" value="{{ key }}" {% if key in selected_categories %}checked{% endif %}>{{ label }}</label>
+        {% endfor %}
+      </fieldset>
+      <fieldset>
+        <legend>Khoảng giá</legend>
+        <label><input type="radio" name="price" value="" {% if not selected_price %}checked{% endif %}>Mọi mức giá</label>
+        {% for key,option in prices.items %}
+        <label><input type="radio" name="price" value="{{ key }}" {% if key == selected_price %}checked{% endif %}>{{ option.0 }}</label>
+        {% endfor %}
+      </fieldset>
+      <fieldset class="size-fields">
+        <legend>Cỡ giày (EU)</legend>
+        <label><input type="radio" name="size" value="" {% if not selected_size %}checked{% endif %}><span>Tất cả</span></label>
+        {% for key,label in size_options.items %}
+          <label><input type="radio" name="size" value="{{ key }}" {% if key == selected_size %}checked{% endif %}><span>{{ key }}</span></label>
+        {% endfor %}
+      </fieldset>
+      <fieldset>
+        <legend>Màu chính</legend>
+        {% for key,label in colors.items %}
+        <label><input type="checkbox" name="color" value="{{ key }}" {% if key in selected_colors %}checked{% endif %}><i class="swatch {{ key }}"></i>{{ label }}</label>
+        {% endfor %}
+      </fieldset>
+    </div>
+    <div class="filter-actions">
+      <a href="{% querystring category=None color=None size=None price=None page=None %}#products">Xóa bộ lọc</a>
+      <button class="button" type="submit">Áp dụng<svg><use href="#arrow"/></svg></button>
+    </div>
+  </form>
+</dialog>

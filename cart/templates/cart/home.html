@@ -1,64 +1,97 @@
-{% load static %}
-{% load humanize %}
-
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Trang chủ - Tuấn Anh Store</title>
-    <style>
-        body { 
-            font-family: sans-serif; 
-            padding: 2em; 
-        }
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            text-align: center; 
-        }
-        .product-list {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center; 
-        }
-        .product-item { 
-            border: 1px solid #ccc;
-            padding: 1em;
-            border-radius: 8px;
-            width: 250px;
-            text-align: center; 
-        }
-        a { 
-            color: #007bff; 
-            text-decoration: none; 
-        }
-        a:hover { 
-            text-decoration: underline; 
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <h1>Chào mừng đến với Tuấn Anh Store</h1>
-        <h2>Danh sách sản phẩm</h2>
-    
-        <div class="product-list">
-            {% for product in products %}
-                <div class="product-item">
-                    <img src="{% static product.image %}" alt="{{ product.name }}" width="200" height="200" style="object-fit: cover;">
-                    
-                    <h3>
-                        <a href="{% url 'product_detail' product.id %}">
-                            {{ product.name }}
-                        </a>
-                    </h3>
-                    <p>Giá: {{ product.price | intcomma }} VND</p>
-                </div>
-            {% empty %}
-                <p>Hiện tại cửa hàng chưa có sản phẩm nào.</p>
-            {% endfor %}
+{% extends 'cart/base.html' %}
+{% load static prices %}
+{% block title %}{% if landing %}Tuấn Anh Store · Giày thể thao{% else %}{{ heading }} · Tuấn Anh Store{% endif %}{% endblock %}
+{% block content %}
+{% if featured %}
+<section class="hero" aria-label="Sản phẩm nổi bật">
+  <div class="wrap showcase">
+    <div aria-live="polite">
+    {% for product in featured %}
+      <article class="slide {{ product.profile }}" {% if not forloop.first %}hidden{% endif %}>
+        <div class="copy">
+          <p class="eyebrow"><i></i>{% if product.profile == 'jd' %}Jordan Lifestyle{% elif product.profile == 'generic' %}{{ product.get_category_display }}{% else %}Nike Basketball{% endif %}</p>
+          <h1>{{ product.name|cut:"Nike "|cut:"Air " }}</h1>
+          <p class="info">{{ product.price|vnd }} ₫ {% if product.colorway %}<span>{{ product.colorway }}</span>{% endif %}</p>
+          <div class="actions">
+            <a class="button" href="{% url 'product_detail' product.id %}">Xem chi tiết <svg><use href="#arrow"/></svg></a>
+            {% include "cart/view_button.html" with style="button outline" %}
+          </div>
         </div>
-    </div> 
-</body>
-</html>
+        <div class="visual">
+          <div class="orbit"></div>
+          <div class="shoe"><img src="{% static product.image %}" alt="{{ product.name }}" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %}></div>
+          <button type="button" class="spin" aria-label="Xoay 360 độ {{ product.name }}">360°</button>
+        </div>
+      </article>
+    {% endfor %}
+    </div>
+    {% if featured|length > 1 %}
+    <div class="pager">
+      <button class="icon prev" aria-label="Mẫu trước"><svg><use href="#arrow"/></svg></button>
+      <button class="icon next" aria-label="Mẫu tiếp"><svg><use href="#arrow"/></svg></button>
+      <b>01</b><span class="track"><i style="width:{% widthratio 1 featured|length 100 %}%"></i></span>0{{ featured|length }}
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+{% if groups %}
+<section class="wrap highlights">
+  <div class="section-head">
+    <h2>Bộ sưu tập nổi bật</h2>
+    <a href="{% url 'collections' %}">Xem tất cả <svg><use href="#arrow"/></svg></a>
+  </div>
+  {% include "cart/collection_cards.html" %}
+</section>
+{% endif %}
+{% if collection %}
+<section class="wrap collection-hero">
+  <div>
+    <a href="{% url 'collections' %}">← Bộ sưu tập</a>
+    <h1>{{ collection.name }}</h1>
+    <p>{{ collection.summary }}</p>
+  </div>
+  <img src="{% static collection.cover %}" alt="" fetchpriority="high">
+</section>
+{% endif %}
+<section class="wrap catalog" id="products">
+  <div class="section-head">
+    <h2>{% if collection %}Sản phẩm{% else %}{{ heading }}{% endif %}<sup>{{ products.paginator.count }}</sup></h2>
+    {% include "cart/filters.html" %}
+  </div>
+  <div class="quick">
+    {% if chips %}
+      {% for label,url in chips %}<a class="chosen" href="{{ url }}" aria-label="Bỏ bộ lọc {{ label }}">{{ label }} <svg><use href="#close"/></svg></a>{% endfor %}
+      <a class="clear" href="{% querystring category=None color=None size=None price=None page=None %}#products">Xóa bộ lọc</a>
+    {% elif not collection %}
+      {% for key,label in categories.items %}<a href="{% querystring category=key page=None %}#products">{{ label }}</a>{% endfor %}
+    {% endif %}
+  </div>
+  <div class="grid">
+    {% for product in products %}
+    <article class="card {{ product.profile }}">
+      <a href="{% url 'product_detail' product.id %}{% if selected_size %}?size={{ selected_size|urlencode }}{% endif %}">
+        <div class="photo"><img src="{% static product.image %}" alt="" loading="lazy"></div>
+        <p>{{ product.get_category_display }}{% if product.color %} · {{ product.get_color_display }}{% endif %}</p>
+        <h3>{{ product.name }}</h3>
+        <strong>{{ product.price|vnd }} ₫</strong>
+      </a>
+      {% include "cart/favorite.html" %}
+      {% include "cart/view_button.html" with style="mini" %}
+    </article>
+    {% empty %}
+      <div class="empty"><p>Chưa có sản phẩm phù hợp.</p><a class="button" href="/">Xem tất cả sản phẩm</a></div>
+    {% endfor %}
+  </div>
+  {% if products.paginator.num_pages > 1 %}
+  <nav class="pages" aria-label="Phân trang">
+    {% if products.has_previous %}<a aria-label="Trang trước" class="prev" href="{% querystring page=products.previous_page_number %}#products"><svg><use href="#arrow"/></svg></a>{% endif %}
+    {% for n in products.paginator.page_range %}
+      {% if n == products.number %}<span aria-current="page">{{ n }}</span>
+      {% elif n >= products.number|add:"-2" and n <= products.number|add:"2" %}<a href="{% querystring page=n %}#products">{{ n }}</a>{% endif %}
+    {% endfor %}
+    {% if products.has_next %}<a aria-label="Trang sau" href="{% querystring page=products.next_page_number %}#products"><svg><use href="#arrow"/></svg></a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

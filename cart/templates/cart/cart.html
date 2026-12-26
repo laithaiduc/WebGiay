@@ -1,49 +1,29 @@
-{% load humanize %}
-
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Giỏ hàng</title>
-    <style>
-        body { font-family: sans-serif; max-width: 800px; margin: 2em auto; padding: 1em; }
-        .cart-item { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding: 1em 0; }
-        .cart-total { text-align: right; font-size: 1.2em; font-weight: bold; margin-top: 1em; }
-        .cart-actions { display: flex; justify-content: space-between; margin-top: 2em; }
-        .button { padding: 10px 15px; background-color: #007bff; color: white; text-decoration: none; border-radius: 5px; border: none; cursor: pointer; }
-    </style>
-</head>
-<body>
-    <h1>Giỏ hàng của bạn</h1>
-
-    <div class="cart-items-container">
-        {% for item in items %}
-            <div class="cart-item">
-                <span>{{ item.quantity }} x {{ item.product.name }} (Size: {{ item.size }})</span>
-                <span>{{ item.get_total_price|intcomma }} VND</span>
-                </div>
-        {% empty %}
-            <p>Giỏ hàng của bạn đang trống.</p>
-        {% endfor %}
-    </div>
-    
-    {% if items %}
-    <div class="cart-total">
-        Tổng tiền: {{ total|intcomma }} VND
-    </div>
-
-    <div class="cart-actions">
-        <a href="{% url 'home' %}" style="text-decoration: none;">‹ Tiếp tục mua sắm</a>
-
-        <form action="{% url 'checkout' %}" method="post">
-            {% csrf_token %}
-            <button type="submit" class="button">Thanh toán</button>
-        </form>
-    </div>
-    {% else %}
-        <a href="{% url 'home' %}">‹ Quay lại mua sắm</a>
-    {% endif %}
-
-</body>
-</html>
+{% extends 'cart/base.html' %}
+{% load static prices %}
+{% block title %}Giỏ hàng · Tuấn Anh Store{% endblock %}
+{% block content %}
+<section class="wrap inner">
+  <a class="back" href="/#products">← Tiếp tục mua sắm</a>
+  <h1>Giỏ hàng <sup>{{ count }}</sup></h1>
+  {% for item in items %}
+    <article class="line {{ item.product.profile }}">
+      <a href="{% url 'product_detail' item.product.pk %}" class="photo"><img src="{% static item.product.image %}" alt="{{ item.product.name }}"></a>
+      <div><h3>{{ item.product.name }}</h3>Cỡ EU {{ item.size }}{% if item.size in item.product.unavailable_sizes %} · Hết hàng{% endif %}</div>
+      <form action="{% url 'update_quantity' item.pk %}" method="post">{% csrf_token %}
+        <input type="number" name="quantity" aria-label="Số lượng {{ item.product.name }}" min="1" max="99" value="{{ item.quantity }}" required>
+        <button>Cập nhật</button>
+      </form>
+      <strong>{{ item.get_total_price|vnd }} ₫</strong>
+      <form action="{% url 'delete_item' item.pk %}" method="post">{% csrf_token %}
+        <button class="icon" aria-label="Xóa {{ item.product.name }}"><svg><use href="#close"/></svg></button>
+      </form>
+    </article>
+  {% empty %}<p class="empty">Giỏ hàng của bạn đang trống.</p>{% endfor %}
+  {% if items %}
+    {% if not user.is_authenticated %}<p class="cart-login"><a href="{% url 'login' %}?next={% url 'cart_page' %}">Đăng nhập</a> trước khi đặt để lưu đơn hàng vào hồ sơ.</p>{% endif %}
+    <form method="post" action="{% url 'checkout' %}" class="summary">{% csrf_token %}
+      <h2>Tổng tiền &nbsp; {{ total|vnd }} ₫</h2><button class="button">Đặt hàng <svg><use href="#arrow"/></svg></button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

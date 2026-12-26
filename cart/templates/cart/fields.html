@@ -1,0 +1,16 @@
+{% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+{% for field in form %}
+  <div class="account-field field-{{ field.name }}">
+    {{ field.label_tag }}
+    <div class="field-box">
+      {{ field }}
+      {% if field.field.widget.input_type == "password" %}
+        <button type="button" class="reveal" aria-label="Hiện mật khẩu" aria-controls="{{ field.id_for_label }}" aria-pressed="false">
+          <svg aria-hidden="true"><use href="#eye"/></svg>
+        </button>
+      {% endif %}
+    </div>
+    {% if field.help_text %}<small id="{{ field.id_for_label }}_helptext">{{ field.help_text }}</small>{% endif %}
+    {% if field.errors %}<div role="alert">{{ field.errors }}</div>{% endif %}
+  </div>
+{% endfor %}

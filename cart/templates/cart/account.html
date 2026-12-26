@@ -1,0 +1,64 @@
+{% extends "cart/base.html" %}
+{% load static prices %}
+{% block title %}{{ heading }} · Tuấn Anh Store{% endblock %}
+{% block content %}
+<section class="wrap account-page">
+  <aside>
+    <div class="identity">
+      <span class="user-letter">{{ user.username|first|upper }}</span>
+      <div><strong>{% if user.first_name or user.last_name %}{{ user.last_name }} {{ user.first_name }}{% else %}{{ user.username }}{% endif %}</strong>
+        <small>Thành viên từ {{ user.date_joined|date:"m/Y" }}</small>
+      </div>
+    </div>
+    <div class="account-links" role="navigation" aria-label="Tài khoản">
+      <a href="{% url 'profile' %}" {% if section == 'profile' %}aria-current="page"{% endif %}><svg><use href="#person"/></svg>Hồ sơ</a>
+      <a href="{% url 'orders' %}" {% if section == 'orders' %}aria-current="page"{% endif %}><svg><use href="#bag"/></svg>Đơn hàng</a>
+      <a href="{% url 'closet' %}"><svg><use href="#cube"/></svg>Tủ giày</a>
+      <a href="/?saved=1"><svg><use href="#heart"/></svg>Yêu thích</a>
+      <a href="{% url 'password_change' %}" {% if section == 'password' %}aria-current="page"{% endif %}><svg><use href="#lock"/></svg>Đổi mật khẩu</a>
+      <a href="{% url 'logout' %}"><svg><use href="#exit"/></svg>Đăng xuất</a>
+    </div>
+  </aside>
+  <div class="account-body">
+    <p class="eyebrow"><i></i>Tài khoản</p>
+    <h1>{{ heading }}{% if orders %}<sup>{{ orders.paginator.count }}</sup>{% endif %}</h1>
+    {% if section == 'orders' %}
+      {% for order in orders %}
+      <details class="order" {% if forloop.first %}open{% endif %}>
+        <summary>
+          <span>Đơn #{{ order.id }} <small>{{ order.created_at|date:"d/m/Y · H:i" }}</small></span>
+          <strong>{{ order.total_price|vnd }} ₫</strong>
+        </summary>
+        {% for item in order.items.all %}
+          <a class="order-item {{ item.product.profile }}" href="{% url 'product_detail' item.product.pk %}">
+            <span class="photo"><img loading="lazy" src="{% static item.product.image %}" alt=""></span>
+            <span>{{ item.product.name }} <small>EU {{ item.size }} · {{ item.quantity }} đôi</small></span>
+            <span>{{ item.price|vnd }} ₫ / đôi</span>
+          </a>
+        {% endfor %}
+        {% if order.received_at %}
+          <p class="delivery">Đã nhận {{ order.received_at|date:"d/m/Y" }} · <a href="{% url 'closet' %}">Xem tủ giày ↗</a></p>
+        {% else %}
+          <form class="delivery" action="{% url 'receive' order.pk %}" method="post">{% csrf_token %}
+            <span>Chỉ xác nhận khi đã nhận đủ hàng.</span>
+            <button class="button">Đã nhận hàng</button>
+          </form>
+        {% endif %}
+      </details>
+      {% empty %}
+      <p>Bạn chưa đặt đơn hàng nào bằng tài khoản này.</p>
+      <a class="button" href="/#products">Khám phá sản phẩm <svg><use href="#arrow"/></svg></a>
+      {% endfor %}
+      {% if orders.has_previous %}<a class="button outline" href="?page={{ orders.previous_page_number }}">Trang trước</a>{% endif %}
+      {% if orders.has_next %}<a class="button outline" href="?page={{ orders.next_page_number }}">Trang sau</a>{% endif %}
+    {% else %}
+      {% if section == "profile" %}<p class="account-id">Tên đăng nhập <strong>{{ user.username }}</strong></p>{% endif %}
+      <form method="post" class="account-form {{ section }}-form">
+        {% csrf_token %}
+        {% include "cart/fields.html" %}
+        <button type="submit" class="button">{% if section == 'profile' %}Lưu thay đổi{% else %}Đổi mật khẩu{% endif %}<svg><use href="#arrow"/></svg></button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

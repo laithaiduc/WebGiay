@@ -1,174 +1,277 @@
-from django.http import JsonResponse, HttpResponse
-from django.views.decorators.csrf import csrf_exempt
-from django.shortcuts import render, redirect, get_object_or_404 # render : tạo trang HTML, redirect : chuyển hướng người dùng, get_object_or_404 : lấy đối tượng hoặc báo lỗi
-import json
-from django.db import transaction
-from rest_framework import generics # nhập các lớp view có sẵn, cực kì mạnh  mẽ của DJANGO REST FRAMEWORK để tạo API
-from .models import Product, CartItem , Order, OrderItem # nhập các model đã tạo
-from .serializers import ProductSerializer, CartItemSerializer, OrderSerializer, RegisterSerializer # nhập các người phiên dịch để chuyển dữ liệu sang JSON cho API
-from .forms import AddToCartForm # nhập form để người dùng điền thông tin
-from rest_framework.permissions import IsAuthenticated, AllowAny
+from collections import Counter
+from uuid import uuid4
+
+from django.contrib import messages
 from django.contrib.auth.models import User
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.db.models import Count, Sum
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+from rest_framework import generics
+from rest_framework.authentication import SessionAuthentication
+from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.permissions import AllowAny, IsAdminUser, SAFE_METHODS
+from rest_framework_simplejwt.authentication import JWTAuthentication
+
+from .forms import AddToCartForm, QuantityForm
+from .catalog import CATEGORIES, filter_context, filter_products
+from .models import Collection, CartItem, CustomerProfile, Order, OrderItem, Product
+from .serializers import CartItemSerializer, OrderSerializer, ProductSerializer, RegisterSerializer
 
 
-def home(request): # hiện trang chủ
-    products = Product.objects.all() # lấy tất cả sản phẩm từ database và gửi danh sách đó cho home.html để hiển thị 
-    return render(request, 'cart/home.html', {'products': products})
+def owner(request):
+    if request.user.is_authenticated:
+        return f"user:{request.user.pk}"
+    if "basket" not in request.session:
+        request.session["basket"] = uuid4().hex
+    return request.session["basket"]
 
 
-def cart_page(request): # hiển thị trang giỏ hàng
-    items = CartItem.objects.all().order_by('-added_at') # lấy tất cả các món hàng trong giỏ, tính tổng tiền và gửi cho file cart.html
-    total = sum(item.get_total_price() for item in items) 
-    return render(request, 'cart/cart.html', {
-        'items': items,
-        'total': total
-    }
-    )
+def basket(request):
+    if not request.user.is_authenticated and "basket" not in request.session:
+        return CartItem.objects.none()
+    return CartItem.objects.filter(owner=owner(request))
+
+
+def favorite_ids(request):
+    if request.user.is_authenticated:
+        return Product.objects.filter(saved_by__user=request.user).values_list("pk", flat=True)
+    return request.session.get("favorites", [])
+
+
+def store_page(request, template, **context):
+    if "count" not in context:
+        context["count"] = basket(request).aggregate(total=Sum("quantity", default=0))["total"]
+    context["favorites"] = set(favorite_ids(request))
+    return render(request, f"cart/{template}.html", context)
+
+
+def collections(request):
+    groups = Collection.objects.annotate(total=Count("products")).filter(total__gt=0).order_by("pk")
+    return store_page(request, "collections", groups=groups, collection_index=True)
+
+
+def home(request, slug=None):
+    context = filter_context(request)
+    collection = get_object_or_404(Collection, slug=slug) if slug else None
+    products = collection.products.all() if collection else Product.objects.all()
+    if context["saved"]:
+        products = products.filter(pk__in=favorite_ids(request))
+    page = Paginator(filter_products(products, request.GET), 12).get_page(request.GET.get("page"))
+    landing = not (collection or context["chips"] or context["query"] or context["saved"])
+    featured = []
+    groups = []
+    if landing and page.number == 1:
+        featured = list(Product.objects.order_by("pk")[:3]) if context["sort"] else list(page)[:3]
+        groups = Collection.objects.annotate(total=Count("products")).filter(total__gt=0).order_by("pk")[:3]
+    heading = "Tất cả sản phẩm"
+    if collection:
+        heading = collection.name
+    elif context["saved"]:
+        heading = "Yêu thích"
+    elif context["query"]:
+        heading = f'Kết quả cho “{context["query"]}”'
+    elif context["category"] in CATEGORIES:
+        heading = "Giày " + CATEGORIES[context["category"]].lower()
+    elif context["chips"]:
+        heading = "Sản phẩm phù hợp"
+    return store_page(request, "home", products=page, featured=featured, groups=groups, landing=landing,
+                      collection=collection, heading=heading, **context)
+
+
+@require_POST
+@transaction.atomic
+def toggle_favorite(request, pk):
+    get_object_or_404(Product, pk=pk)
+    if request.user.is_authenticated:
+        profile, _ = CustomerProfile.objects.select_for_update().get_or_create(user=request.user)
+        saved = profile.favorites.filter(pk=pk).exists()
+        if saved:
+            profile.favorites.remove(pk)
+        else:
+            profile.favorites.add(pk)
+        return JsonResponse({"saved": not saved})
+    favorites = set(request.session.get("favorites", []))
+    favorites.symmetric_difference_update([pk])
+    request.session["favorites"] = sorted(favorites)
+    return JsonResponse({"saved": pk in favorites})
+
+
+def cart_page(request):
+    items = list(basket(request).select_related("product").order_by("-added_at"))
+    return store_page(request, "cart", items=items, total=sum(i.get_total_price() for i in items),
+                      count=sum(i.quantity for i in items))
 
 
 def product_detail_view(request, product_id):
-    """Hiển thị trang chi tiết của một sản phẩm."""
     product = get_object_or_404(Product, id=product_id)
-    form = AddToCartForm()
-    context = {
-        'product': product,
-        'form': form
-    }
-    return render(request, 'cart/product_detail.html', context)
+    return store_page(request, "product_detail", product=product, sizes=product.sizes,
+                      selected_size=request.GET.get("size", "40"), groups=product.collections.all())
 
 
-@csrf_exempt
-def update_quantity(request, item_id): # xử lý các hành động trong giỏ hàng
-    if request.method == 'POST':
-        try:
-            quantity = int(request.POST.get('quantity'))
-            if quantity > 0:
-                item = CartItem.objects.get(id=item_id)
-                item.quantity = quantity
-                item.save()
-        except (ValueError, CartItem.DoesNotExist):
-            pass
-    return redirect('cart_page')
+class GuestSessionAuthentication(SessionAuthentication):
+    def authenticate(self, request):
+        # DRF normally skips CSRF checks on anonymous sessions.
+        result = super().authenticate(request)
+        if result is None:
+            self.enforce_csrf(request)
+        return result
 
 
-@csrf_exempt # xử lý các hành động trong giỏ hàng
+def basket_action(view):
+    view = authentication_classes([JWTAuthentication, GuestSessionAuthentication])(view)
+    view = permission_classes([AllowAny])(view)
+    return api_view(["POST"])(view)
+
+
+@basket_action
+def update_quantity(request, item_id):
+    form = QuantityForm(request.data if isinstance(request.data, dict) else {})
+    if not form.is_valid():
+        if request.auth:
+            return JsonResponse({"error": "Số lượng phải từ 1 đến 99."}, status=400)
+        messages.error(request, "Số lượng phải từ 1 đến 99.")
+    else:
+        basket(request).filter(pk=item_id).update(quantity=form.cleaned_data["quantity"])
+    return JsonResponse({"ok": True}) if request.auth else redirect("cart_page")
+
+
+@basket_action
 def delete_item(request, item_id):
-    CartItem.objects.filter(id=item_id).delete()
-    return redirect('cart_page')
+    basket(request).filter(pk=item_id).delete()
+    return JsonResponse({"ok": True}) if request.auth else redirect("cart_page")
 
 
-@csrf_exempt
-@transaction.atomic # đảm bảo an toàn dữ liệu 
-def checkout(request): # xử lý logic khi người dùng ấn thanh toán
-    if request.method == 'POST':
-        cart_items = CartItem.objects.all()
-        if not cart_items:
-            return redirect('cart_page')
-        total_price = sum(item.get_total_price() for item in cart_items)
-        order = Order.objects.create(total_price=total_price)
+@basket_action
+@transaction.atomic
+def checkout(request):
+    items = list(basket(request).select_related("product").select_for_update(of=("self",)).order_by("pk"))
+    if not items:
+        if request.auth:
+            return JsonResponse({"error": "Giỏ hàng trống."}, status=400)
+        return redirect("cart_page")
+    if any(not i.product.available(i.size) for i in items):
+        error = "Có cỡ vừa hết hàng. Hãy xóa đôi hết hàng trước khi đặt."
+        if request.auth:
+            return JsonResponse({"error": error}, status=400)
+        messages.error(request, error)
+        return redirect("cart_page")
+    order = Order.objects.create(owner=owner(request), total_price=sum(i.get_total_price() for i in items))
+    OrderItem.objects.bulk_create([
+        OrderItem(order=order, product=i.product, price=i.product.price, quantity=i.quantity, size=i.size)
+        for i in items
+    ])
+    basket(request).filter(pk__in=[i.pk for i in items]).delete()
+    if request.auth:
+        return JsonResponse(OrderSerializer(order).data, status=201)
+    return store_page(request._request, "thank_you", order=order)
 
-        for item in cart_items:
-            OrderItem.objects.create(
-                order=order,
-                product=item.product,
-                price=item.product.price, 
-                quantity=item.quantity,
-                size=item.size
-            )
-        cart_items.delete()
-        return render(request, 'cart/thank_you.html', {'order': order})
-    
-    return redirect('cart_page')
+
+def add_items(request, rows):
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 100:
+        return JsonResponse({"error": "Cần từ 1 đến 100 mục."}, status=400)
+    amounts = Counter()
+    for row in rows:
+        if not isinstance(row, dict):
+            return JsonResponse({"error": "Mục không hợp lệ."}, status=400)
+        form = AddToCartForm({"quantity": 1, **row})
+        if not form.is_valid():
+            return JsonResponse({"error": "Kiểm tra mã sản phẩm, cỡ (30–50) và số lượng (1–99)."}, status=400)
+        data = form.cleaned_data
+        amounts[data["product_id"], data["size"]] += data["quantity"]
+
+    with transaction.atomic():
+        ids = {pk for pk, _ in amounts}
+        products = {p.pk: p for p in Product.objects.select_for_update(no_key=True)
+                    .filter(pk__in=ids).only("min_size", "max_size", "unavailable_sizes").order_by("pk")}
+        if len(products) != len(ids):
+            return JsonResponse({"error": "Không tìm thấy sản phẩm."}, status=400)
+        if any(not products[pk].available(size) for pk, size in amounts):
+            return JsonResponse({"error": "Cỡ đã chọn không có cho mẫu giày này."}, status=400)
+        current = {(i.product_id, i.size): i for i in
+                   basket(request).select_for_update().filter(product_id__in=ids).order_by("pk")}
+        new, changed = [], []
+        for key, amount in amounts.items():
+            item = current.get(key)
+            if item:
+                item.quantity += amount
+                changed.append(item)
+            else:
+                item = CartItem(owner=owner(request), product_id=key[0], size=key[1], quantity=amount)
+                new.append(item)
+            if item.quantity > 99:
+                return JsonResponse({"error": "Tối đa 99 đôi mỗi cỡ."}, status=400)
+        CartItem.objects.bulk_create(new)
+        CartItem.objects.bulk_update(changed, ["quantity"])
+    return JsonResponse({"message": "Đã thêm vào giỏ hàng."})
 
 
-# === CÁC VIEW DÀNH CHO API (TRẢ VỀ JSON) ===
-
-@csrf_exempt 
+@basket_action
 def add_to_cart_api(request):
-    """API để thêm sản phẩm vào giỏ hàng từ frontend."""
-    if request.method == 'POST':
-        try:
-            data = json.loads(request.body)
-            product_id = data['product_id']
-            product = get_object_or_404(Product, id=product_id)
+    data = request.data
+    if request.content_type.split(";")[0] == "application/x-www-form-urlencoded":
+        response = add_items(request, [data.dict()])
+        if response.status_code != 200:
+            messages.error(request, "Kiểm tra cỡ và số lượng. Tối đa 99 đôi mỗi cỡ.")
+        return redirect("cart_page")
+    return add_items(request, [data])
 
-            cart_item, created = CartItem.objects.get_or_create(
-                product=product,
-                size=data['size'],
-                defaults={'quantity': data.get('quantity', 1)}
-            )
 
-            if not created:
-                cart_item.quantity += data.get('quantity', 1)
-                cart_item.save()
-
-            return JsonResponse({'message': 'Đã cập nhật giỏ hàng!'}, status=200)
-        except Exception as e:
-            return JsonResponse({'error': str(e)}, status=400)
-    
-    return JsonResponse({'error': 'Yêu cầu không hợp lệ'}, status=405)
-
-@csrf_exempt
-@transaction.atomic # Đảm bảo tất cả cùng thành công hoặc thất bại
+@basket_action
 def add_multiple_to_cart_api(request):
-    """API để thêm NHIỀU sản phẩm vào giỏ hàng cùng lúc."""
-    if request.method == 'POST':
-        try:
-            # Đọc dữ liệu từ body
-            items_data = json.loads(request.body)
+    return add_items(request, request.data)
 
-            # Kiểm tra xem dữ liệu có phải là một danh sách (array) không
-            if not isinstance(items_data, list):
-                return JsonResponse({'error': 'Dữ liệu đầu vào phải là một mảng (array).'}, status=400)
 
-            # Lặp qua từng sản phẩm trong danh sách
-            for item_data in items_data:
-                product_id = item_data['product_id']
-                product = get_object_or_404(Product, id=product_id)
+class CatalogPermission(IsAdminUser):
+    def has_permission(self, request, view):
+        return request.method in SAFE_METHODS or super().has_permission(request, view)
 
-                cart_item, created = CartItem.objects.get_or_create(
-                    product=product,
-                    size=item_data['size'],
-                    defaults={'quantity': item_data.get('quantity', 1)}
-                )
-
-                if not created:
-                    cart_item.quantity += item_data.get('quantity', 1)
-                    cart_item.save()
-            
-            return JsonResponse({'message': f'Đã cập nhật thành công {len(items_data)} sản phẩm!'}, status=200)
-
-        except Exception as e:
-            return JsonResponse({'error': str(e)}, status=400)
-    
-    return JsonResponse({'error': 'Yêu cầu không hợp lệ'}, status=405)
 
 class ProductListAPIView(generics.ListCreateAPIView):
-    """API để lấy danh sách TẤT CẢ sản phẩm."""
-    queryset = Product.objects.all()
+    def get_queryset(self):
+        params = self.request.query_params
+        products = Product.objects.prefetch_related("collections")
+        if slug := params.get("collection"):
+            products = products.filter(collections__slug=slug)
+        return filter_products(products, params)
+
     serializer_class = ProductSerializer
+    permission_classes = [CatalogPermission]
+
 
 class ProductDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
-    """API để lấy/sửa/xóa CHI TIẾT của 1 sản phẩm."""
     queryset = Product.objects.all()
     serializer_class = ProductSerializer
+    permission_classes = [CatalogPermission]
+
 
 class CartItemListAPIView(generics.ListAPIView):
-    """API để lấy danh sách các món hàng trong giỏ."""
-    queryset = CartItem.objects.all()
+    permission_classes = [AllowAny]
     serializer_class = CartItemSerializer
 
-class OrderListAPIView(generics.ListAPIView):
-    """API để lấy danh sách tất cả đơn hàng."""
-    queryset = Order.objects.all().order_by('-created_at')
-    serializer_class = OrderSerializer # chuyển đổi sang dạng JSON 
+    def get_queryset(self):
+        return basket(self.request).order_by("-added_at")
 
-class OrderDetailAPIView(generics.RetrieveAPIView):
-    """API để lấy chi tiết của một đơn hàng."""
-    queryset = Order.objects.all()
+
+class OrderAccess:
     serializer_class = OrderSerializer
+
+    def get_queryset(self):
+        orders = Order.objects.prefetch_related("items").order_by("-created_at")
+        return orders if self.request.user.is_staff else orders.filter(owner=owner(self.request))
+
+
+class OrderListAPIView(OrderAccess, generics.ListAPIView):
+    pass
+
+
+class OrderDetailAPIView(OrderAccess, generics.RetrieveAPIView):
+    pass
+
 
 class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
-    permission_classes = (AllowAny,) # cho phép ai cũng được đăng kí
+    permission_classes = [AllowAny]
     serializer_class = RegisterSerializer

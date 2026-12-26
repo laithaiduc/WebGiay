@@ -1,11 +1,20 @@
 from rest_framework import serializers
 from .models import Product, CartItem, Order, OrderItem
 from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password
 
 class ProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
-        fields = ['id', 'name', 'price', 'image']
+        fields = ['id', 'name', 'price', 'image', 'category', 'colorway', 'model_3d', 'profile',
+                  'color', 'min_size', 'max_size', 'collections', 'unavailable_sizes', 'limited', 'original_price']
+
+    def validate(self, attrs):
+        low = attrs.get("min_size", getattr(self.instance, "min_size", 30))
+        high = attrs.get("max_size", getattr(self.instance, "max_size", 50))
+        if not 30 <= low <= high <= 50:
+            raise serializers.ValidationError("Cỡ giày phải tăng dần trong khoảng 30–50.")
+        return attrs
 
 class CartItemSerializer(serializers.ModelSerializer):
     class Meta:
@@ -22,7 +31,7 @@ class OrderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Order
-        fields = ['id', 'created_at', 'total_price', 'items']
+        fields = ['id', 'created_at', 'received_at', 'total_price', 'items']
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
@@ -30,6 +39,10 @@ class RegisterSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ('username', 'password', 'email', 'first_name', 'last_name')
+
+    def validate(self, attrs):
+        validate_password(attrs['password'], User(username=attrs['username'], email=attrs.get('email', '')))
+        return attrs
 
     def create(self, validated_data):
         # Lệnh này cực quan trọng: Nó giúp băm (hash) mật khẩu trước khi lưu vào Postgres

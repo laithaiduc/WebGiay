@@ -1,0 +1,13 @@
+{% load static %}
+<div class="collection-grid">
+  {% for group in groups %}
+  <a class="collection-card" href="{% url 'collection' group.slug %}">
+    <img src="{% static group.cover %}" alt="" loading="lazy" width="619" height="408">
+    <div>
+      <span>{{ group.total }} sản phẩm</span>
+      <h3>{{ group.name }}</h3>
+    </div>
+    <span class="jump"><svg aria-hidden="true"><use href="#arrow"/></svg></span>
+  </a>
+  {% empty %}<p>Chưa có bộ sưu tập nào.</p>{% endfor %}
+</div>

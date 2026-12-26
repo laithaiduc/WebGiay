@@ -1,0 +1,4 @@
+{% load static %}
+<button type="button" class="view {{ style }}" data-image="{% static product.image %}" data-name="{{ product.name }}" data-profile="{{ product.profile }}" data-model="{% if product.model_3d %}{{ product.model_3d.url }}{% endif %}" aria-label="Xem 3D {{ product.name }}">
+  <svg aria-hidden="true"><use href="#cube"/></svg>{% if style == 'mini' %}3D{% else %}Xem 3D{% endif %}
+</button>

@@ -1,73 +1,41 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ product.name }} - Tuấn Anh Store</title>
-</head>
-<body>
-
-    <h1>{{ product.name }}</h1>
-    <p>Giá: {{ product.price }} VND</p>
-    <p>ID sản phẩm này là: {{ product.id }}</p>
-
-    <div>
-        <div class="form-group">
-            <label for="quantity">Số lượng:</label>
-            <input type="number" id="quantity" value="1" min="1">
-        </div>
-        <div class="form-group">
-            <label for="size">Chọn Size:</label>
-            <input type="number" id="size" value="40" min="35">
-        </div>
-        <button id="addToCartBtn">Thêm vào giỏ hàng</button>
+{% extends 'cart/base.html' %}
+{% load static prices %}
+{% block title %}{{ product.name }} · Tuấn Anh Store{% endblock %}
+{% block content %}
+<section class="wrap inner">
+  <a class="back" href="/#products">← Tất cả sản phẩm</a>
+  <div class="detail {{ product.profile }}">
+    <div class="photo">
+      <img src="{% static product.image %}" fetchpriority="high" alt="{{ product.name }}">
+      {% include "cart/view_button.html" with style="button" %}
     </div>
-    
-    <div id="message" style="color: green; margin-top: 1em;"></div>
-
-    <hr>
-    <a href="{% url 'cart_page' %}">Xem giỏ hàng</a> | 
-    <a href="{% url 'home' %}">Quay lại trang chủ</a>
-
-    <script>
-        // Lấy nút "Thêm vào giỏ hàng"
-        const addToCartBtn = document.getElementById('addToCartBtn');
-        
-        // Khi người dùng click vào nút
-        addToCartBtn.addEventListener('click', function() {
-            // Lấy giá trị từ các ô nhập liệu
-            const quantity = document.getElementById('quantity').value;
-            const size = document.getElementById('size').value;
-            // Lấy ID sản phẩm từ template Django
-            const productId = {{ product.id }};
-
-            // Chuẩn bị dữ liệu để gửi đi
-            const data = {
-                product_id: productId,
-                size: parseInt(size),
-                quantity: parseInt(quantity)
-            };
-
-            // Gửi yêu cầu POST đến API bằng fetch
-            fetch("{% url 'add_to_cart_api' %}", {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(data)
-            })
-            .then(response => response.json())
-            .then(result => {
-                // Hiển thị thông báo từ server
-                document.getElementById('message').innerText = result.message || result.error;
-                console.log('Success:', result);
-            })
-            .catch(error => {
-                document.getElementById('message').innerText = 'Có lỗi xảy ra.';
-                console.error('Error:', error);
-            });
-        });
-    </script>
-
-</body>
-</html>
+    <div class="description">
+      <p class="eyebrow"><i></i>{{ product.get_category_display }}</p>
+      <h1>{{ product.name }}</h1>
+      <p class="info">{{ product.price|vnd }} ₫ {% if product.on_sale %}<del>{{ product.original_price|vnd }} ₫</del>{% endif %} {% if product.colorway %}<span>{{ product.colorway }}</span>{% endif %}</p>
+      {% if request.catalog_preview %}
+      <a class="button" href="{% url 'closet' %}?shoe={{ product.pk }}#studio">Thử phối đồ 3D</a>
+      {% else %}
+      <form method="post" action="{% url 'add_to_cart_api' %}">
+        {% csrf_token %}
+        <input type="hidden" name="product_id" value="{{ product.pk }}">
+        <label for="size">Cỡ giày (EU)</label>
+        <select id="size" name="size">{% for size in sizes %}<option value="{{ size }}" {% if size|stringformat:"s" == selected_size %}selected{% endif %}>{{ size }}{% if size in product.unavailable_sizes %} · Hết hàng{% endif %}</option>{% endfor %}</select>
+        <label for="quantity">Số lượng</label>
+        <input id="quantity" type="number" min="1" max="99" name="quantity" value="1" required>
+        <button class="button" id="buy-pair"><svg><use href="#bag"/></svg>Thêm vào giỏ hàng</button>
+        {% if user.is_authenticated %}
+          <input type="hidden" name="from_product" value="1">
+          <button class="button outline" name="product" value="{{ product.pk }}" formaction="{% url 'closet_action' 'dream' %}" formnovalidate><svg><use href="#cube"/></svg>Thêm vào tủ mơ ước</button>
+        {% else %}
+          <a class="dream-login" href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">Đăng nhập để thêm vào tủ mơ ước</a>
+        {% endif %}
+      </form>
+      {{ product.unavailable_sizes|json_script:"sold-sizes" }}
+      {% include "cart/favorite.html" %}
+      {% endif %}
+      {% if groups %}<div class="member">Bộ sưu tập {% for group in groups %}<a href="{% url 'collection' group.slug %}">{{ group.name }} ↗</a>{% endfor %}</div>{% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

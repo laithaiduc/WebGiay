@@ -1,0 +1,7 @@
+*.glb binary
+*.woff2 binary
+*.webp binary
+*.jpg binary
+*.png binary
+static/js/viewer.js linguist-generated=true -diff
+static/fonts/*-LICENSE.txt -whitespace

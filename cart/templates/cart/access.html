@@ -1,0 +1,24 @@
+{% extends "cart/base.html" %}
+{% load static %}
+{% block title %}{% if signup %}Đăng ký{% else %}Đăng nhập{% endif %} · Tuấn Anh Store{% endblock %}
+{% block content %}
+<section class="auth-layout wrap">
+  <div class="auth-art">
+    <img src="{% if signup %}{% static 'images/catalog/cover2.webp' %}{% else %}{% static 'images/catalog/cover0.webp' %}{% endif %}" alt="">
+    <div aria-hidden="true">TUAN ANH STORE</div>
+  </div>
+  <div class="auth-panel">
+    <p class="eyebrow"><i></i>Tài khoản</p>
+    <h1>{% if signup %}Tạo tài khoản{% else %}Đăng nhập{% endif %}</h1>
+    <p class="auth-sub">{% if signup %}Đã có tài khoản? <a href="{% url 'login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Đăng nhập</a>
+      {% else %}Chưa có tài khoản? <a href="{% url 'signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Đăng ký ngay</a>{% endif %}
+    </p>
+    <form method="post" class="account-form">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% include "cart/fields.html" %}
+      <button type="submit" class="button">{% if signup %}Tạo tài khoản{% else %}Đăng nhập{% endif %}<svg aria-hidden="true"><use href="#arrow"/></svg></button>
+    </form>
+  </div>
+</section>
+{% endblock %}

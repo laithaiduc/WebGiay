@@ -1,0 +1,21 @@
+{% extends 'cart/base.html' %}
+{% load static %}
+{% block title %}{{ title }} · Tuấn Anh Store{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'closet/style.css' %}?v=studio-human-1">
+<script type="module" src="{% static 'closet/room.js' %}?v=studio-human-1"></script>
+{% endblock %}
+{% block content %}
+<div id="closet" class="sc">
+  {% csrf_token %}
+  {{ state|json_script:"closet-data" }}
+  <div class="sc-wrap">
+    <header class="room-head" id="room-head"></header>
+    <div id="tabs" class="sc-tabs"></div>
+    <section id="area"><p>Đang mở tủ giày…</p></section>
+    <noscript>Vui lòng bật JavaScript để mở tủ giày.</noscript>
+  </div>
+  <dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+  <div role="status" id="toast"></div>
+</div>
+{% endblock %}

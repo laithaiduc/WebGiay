@@ -1,0 +1,29 @@
+{% extends "cart/base.html" %}
+{% load static %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'closet/style.css' %}">{% endblock %}
+{% block title %}Cộng đồng sưu tầm · Tuấn Anh Store{% endblock %}
+{% block content %}
+<section class="sc">
+  <div class="sc-wrap">
+    <p class="sc-kicker">Social Closet</p>
+    <h1>Cộng đồng sưu tầm</h1>
+    <div class="sc-tabs">
+      <a {% if not request.GET.following %}class="on"{% endif %} href="?">Khám phá</a>
+      {% if user.is_authenticated %}<a {% if request.GET.following %}class="on"{% endif %} href="?following=1">Đang theo dõi</a>{% endif %}
+      <a href="{% url 'closet' %}">Tủ của tôi ↗</a>
+    </div>
+    <div class="exhibits">
+      {% for c in galleries %}
+      <a href="{% url 'showroom' c.key %}" class="exhibit">
+        <div class="exhibit-art" data-theme="{{ c.decor.theme|default:'Minimalist' }}">
+          <svg><use href="#cube"/></svg><span>{{ c.total }} đôi</span>
+        </div>
+        <h3>{{ c.name }}</h3><span>♥ {{ c.hearts }} · #{{ c.key|stringformat:"s"|slice:":6" }}</span>
+      </a>
+      {% empty %}<p>Chưa có tủ công khai ở đây. <a href="{% url 'closet' %}">Về tủ của tôi →</a></p>{% endfor %}
+    </div>
+    {% if galleries.has_previous %}<a href="{% querystring page=galleries.previous_page_number %}">← Trang trước</a>{% endif %}
+    {% if galleries.has_next %}<a href="{% querystring page=galleries.next_page_number %}">Trang sau →</a>{% endif %}
+  </div>
+</section>
+{% endblock %}

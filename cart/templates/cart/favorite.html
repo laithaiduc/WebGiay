@@ -1,0 +1,6 @@
+{% if not request.catalog_preview %}
+<form action="{% url 'favorite' product.pk %}" method="post" class="favorite">
+  {% csrf_token %}
+  <button class="icon" aria-label="Yêu thích {{ product.name }}" aria-pressed="{% if product.pk in favorites %}true{% else %}false{% endif %}"><svg><use href="#heart"/></svg></button>
+</form>
+{% endif %}
