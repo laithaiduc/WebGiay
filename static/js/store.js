@@ -1,3 +1,5 @@
+// Clear any tab-local portrait left by older versions of the closet.
+try{sessionStorage.removeItem('ta.tryon.avatar')}catch{}
 const slides = [...document.querySelectorAll('.slide')];
 let index = 0;
 function changeSlide(step) {

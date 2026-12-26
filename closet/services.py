@@ -6,7 +6,7 @@ from django.db.models import Max
 from django.utils import timezone
 
 from cart.models import Order
-from .models import Closet, Pair
+from .models import Closet, Outfit, Pair
 
 LEVELS = [
     (0, "Rookie", "Tủ mặc định"),
@@ -63,13 +63,15 @@ def receive(order_id, user=None):
     return True
 
 
-def achievements(pairs, outfits, user):
+def achievements(pairs, user):
     info = getattr(user, "store_profile", None)
     complete = bool(info and info.phone and info.address and user.first_name and user.last_name and user.email)
     count = len(pairs)
     reviews = sum(bool(p.rating) for p in pairs)
     purchases = sum(bool(p.line_id) for p in pairs)
-    xp = 50*purchases + 20*(count-purchases) + 15*reviews + 20*len(outfits) + 50*complete
+    # Preserve previously earned points without fetching or exposing saved looks.
+    legacy_xp = 20 * Outfit.objects.filter(pair__closet__user=user).count()
+    xp = 50*purchases + 20*(count-purchases) + 15*reviews + legacy_xp + 50*complete
     level = sum(xp >= threshold for threshold, *_ in LEVELS)
     colors = {p.product.color if p.product and p.product.color else p.color.casefold().strip() for p in pairs}
     rare = any(p.product and p.product.limited for p in pairs)
@@ -78,7 +80,6 @@ def achievements(pairs, outfits, user):
         ("Sneaker Lover", "Sưu tầm 5 đôi", count >= 5),
         ("Color Hunter", "Sở hữu 5 màu", len(colors) >= 5),
         ("Collector", "Sưu tầm 20 đôi", count >= 20),
-        ("Stylist", "Lưu 10 outfit", len(outfits) >= 10),
         ("Rare Hunter", "Sở hữu bản giới hạn", rare),
     ])
 

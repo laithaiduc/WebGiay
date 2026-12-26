@@ -77,9 +77,7 @@ class ClosetTests(TestCase):
         key = self.action("add", price=1234567, **self.entry)["id"]
         self.action("edit", id=key, condition="Tốt", rating=4, notes="PRIVATE MEMO", review="SECRET REVIEW")
         self.action("dream", product=self.shoe.pk, size=40)
-        self.action("outfit", id=key, name="Seaside", top="tee", pants="jeans", accessory="bag",
-                    accent="#fedcba", shirtColor="#ffffff", pantsColor="#000000")
-        look = Outfit.objects.get()
+        look = Outfit.objects.create(pair_id=key, name="Seaside", look={}, shared=True)
         link = self.public + f"look/{look.key}/"
         self.action("privacy", public=1)
         visitor = self.other.get(self.public)
@@ -88,8 +86,13 @@ class ClosetTests(TestCase):
         for value in ["PRIVATE MEMO", "SECRET REVIEW","1234567","Seaside"]:
             self.assertNotContains(visitor, value)
         self.assertEqual(self.other.get(link).status_code, 404)
-        self.action("share-look", id=look.pk, shared=1)
-        self.assertContains(Client().get(link), "Seaside")
+        self.assertNotIn("outfits", visitor.context["state"])
+        state = self.client.get("/closet/").context["state"]
+        self.assertNotIn("outfits", state)
+        self.assertEqual(state["xp"], 55)
+        for verb in ("outfit", "share-look", "remove-look"):
+            self.assertEqual(self.client.post(f"/closet/action/{verb}/", {"id": key}).status_code, 404)
+        self.assertTrue(Outfit.objects.filter(pk=look.pk).exists())
         for action in ("like", "follow"):
             self.assertEqual(self.other.post(self.public+action+"/",{"enabled":1}).json()["total"], 1)
         self.assertContains(self.other.get("/closet/community/?following=1"), self.public)

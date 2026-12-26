@@ -15,8 +15,8 @@ from django.views.decorators.http import require_POST
 from cart.catalog import CATEGORIES
 from cart.models import Order, Product
 from cart.views import store_page
-from .forms import AddPair, CONDITIONS, Decor, Details, Lighting, LOOKS, Look, THEMES
-from .models import Closet, Outfit, Pair, Wear
+from .forms import AddPair, CONDITIONS, Decor, Details, Lighting, THEMES
+from .models import Closet, Pair, Wear
 from .services import achievements, annual, next_slot, receive, snapshot
 
 
@@ -70,7 +70,7 @@ def explore(request):
 
 
 @never_cache
-def room(request, key=None, look=None):
+def room(request, key=None):
     private = key is None
     if private:
         closet, _ = Closet.objects.get_or_create(user=request.user)
@@ -80,30 +80,21 @@ def room(request, key=None, look=None):
         "name", "brand", "size", "color", "category", "product_id", "dream", "lighting", "mime",
         "product__image", "product__model_3d"
     ).select_related("product")
-    outfits = Outfit.objects.filter(pair__closet=closet)
-    if not private:
-        outfits = outfits.filter(shared=True)
-    if look:
-        outfits = [get_object_or_404(outfits, key=look)]
-        pairs = pairs.filter(pk=outfits[0].pair_id)
-    pairs, outfits = list(pairs), list(outfits)
+    pairs = list(pairs)
     owned = [p for p in pairs if not p.dream]
     signed = request.user.is_authenticated
     data = dict(
         private=private, public=closet.public, name=closet.name, decor=closet.decor,
-        url=reverse("showroom", args=[closet.key]), single=bool(look),
+        url=reverse("showroom", args=[closet.key]),
         likes=closet.likes.count(), followers=closet.followers.count(),
         liked=signed and closet.likes.filter(pk=request.user.pk).exists(),
         following=signed and closet.followers.filter(pk=request.user.pk).exists(),
         self=closet.user_id == request.user.pk, signed=signed,
         pairs=[pair_info(p, private) for p in pairs],
-        outfits=[dict(id=o.pk, name=o.name, pair=o.pair_id, **o.look,
-                      shared=o.shared, url=reverse("shared_look", args=[closet.key, o.key]))
-                 for o in outfits],
-        labels=LOOKS, categories=CATEGORIES, today=timezone.localdate(),
+        categories=CATEGORIES, today=timezone.localdate(),
     )
     if private:
-        data.update(achievements(owned, outfits, request.user), themes=THEMES, conditions=CONDITIONS,
+        data.update(achievements(owned, request.user), themes=THEMES, conditions=CONDITIONS,
                     catalog=[product_info(p) for p in Product.objects.order_by("pk")],
                     wrapped=annual(owned, timezone.localdate().year))
     else:
@@ -159,8 +150,7 @@ def add(closet, data, files, dream):
 
 def closet_level(closet, user):
     owned = closet.pairs.filter(dream=False).select_related("product").defer("photo")
-    looks = Outfit.objects.filter(pair__closet=closet)
-    return achievements(owned, looks, user)["level"]
+    return achievements(owned, user)["level"]
 
 
 def update(closet, request, action):
@@ -190,26 +180,13 @@ def update(closet, request, action):
     elif action == "privacy":
         closet.public = data.get("public") == "1"
         closet.save(update_fields=["public"])
-        if not closet.public:
-            Outfit.objects.filter(pair__closet=closet, shared=True).update(shared=False)
     elif action == "seen":
         closet.pairs.filter(pk__in=[number(x) for x in data.getlist("ids")]).update(arrival="")
-    elif action in ("share-look", "remove-look"):
-        look = get_object_or_404(Outfit, pk=number(data.get("id")), pair__closet=closet)
-        if action == "remove-look":
-            look.delete()
-        else:
-            look.shared = data.get("shared") == "1"
-            if look.shared and not closet.public:
-                raise ValidationError("Hãy bật tủ công khai trước khi chia sẻ outfit.")
-            look.save(update_fields=["shared"])
-    else:
+    elif action in ("delete", "lighting", "watch", "edit", "wear"):
         pair = get_object_or_404(closet.pairs, pk=number(data.get("id")))
         if action == "delete":
             if pair.line_id:
                 raise ValidationError("Không thể xóa đôi giày từ đơn đã nhận.")
-            if pair.outfits.exists():
-                raise ValidationError("Hãy xóa các outfit dùng đôi giày này trước.")
             pair.delete()
         elif action == "lighting":
             lighting = {}
@@ -236,12 +213,10 @@ def update(closet, request, action):
             wear, created = Wear.objects.get_or_create(pair=pair, day=timezone.localdate())
             if not created:
                 Wear.objects.filter(pk=wear.pk).update(count=F("count") + 1)
-        elif action == "outfit":
-            look = checked(Look(data))
-            name = look.pop("name")
-            Outfit.objects.create(pair=pair, name=name, look=look)
         else:
             raise Http404
+    else:
+        raise Http404
     return {}
 
 

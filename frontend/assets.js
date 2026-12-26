@@ -11,7 +11,7 @@ export function release(root) {
       for (const value of Object.values(material)) if (value?.isTexture) resources.add(value);
     }
   });
-  resources.forEach(r=>{if(!r.userData?.studioAsset)r.dispose()});
+  resources.forEach(r=>r.dispose());
 }
 
 export async function load({model,image,profile,color},signal) {

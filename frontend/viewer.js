@@ -1,7 +1,6 @@
 import * as T from 'three';
 import { release, load } from './assets.js';
 import { createRenderer } from './renderer.js';
-export { createStudio } from './tryon.js';
 
 export async function mount(stage,data,signal) {
   const [object,original]=await load(data,signal);

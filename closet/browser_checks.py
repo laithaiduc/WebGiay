@@ -1,6 +1,5 @@
 import os
 
-from PIL import Image
 from django.contrib.auth.models import User
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.core.management import call_command
@@ -23,7 +22,7 @@ class VirtualCloset(StaticLiveServerTestCase):
         self.terrace = products[4]
         self.unavailable.unavailable_sizes = [42]
         self.unavailable.save()
-        owned = [] if self._testMethodName == "test_empty_studio" else [3, 4, 5, 1, 7, 6]
+        owned = [3, 4, 5, 1, 7, 6]
         for i in owned:
             Pair.objects.create(closet=closet, product=products[i], size=42, price=products[i].price,
                                 **snapshot(products[i]))
@@ -49,137 +48,16 @@ class VirtualCloset(StaticLiveServerTestCase):
     def shot(self, name):
         if os.getenv("CLOSET_SCREENSHOTS"):
             self.p.wait_for_timeout(1300)
-            if name.startswith("try-"):
-                self.p.locator(".studio").screenshot(path=".qa/"+name+".jpg", quality=94)
-            else:
-                self.p.screenshot(path=".qa/"+name+".jpg", quality=86)
+            self.p.screenshot(path=".qa/"+name+".jpg", quality=86)
 
-    def test_empty_studio(self):
+    def test_legacy_studio_link_opens_shoes(self):
         p = self.p
         p.goto(self.live_server_url+"/closet/#studio")
-        p.wait_for_selector('.try-on[data-status="estimate"] canvas', timeout=12000)
-        expect(p.locator(".try-demo")).to_be_visible()
-        expect(p.locator('#editor [type="submit"]')).to_have_count(0)
-        expect(p.locator('#editor [name="id"] option')).to_have_count(27)
-        p.click("#editor a")
-        expect(p.locator('.inspect')).to_have_count(0)
-
-    def test_studio_missing_character(self):
-        p = self.p
-        p.route("**/closet/model/studio.glb*", lambda route: route.abort())
-        p.click('a[href="#studio"]')
-        p.wait_for_selector('#preview [data-avatar="simple"][data-status="estimate"] canvas', timeout=12000)
-        p.click('[data-turn="reset"]')
-        p.click('[data-turn="left"]')
-        expect(p.locator(".try-angle")).to_have_text("315°")
-        self.assertEqual(self.errors, [])
-
-    def test_studio_without_webgl(self):
-        p = self.p
-        p.add_init_script("""const context = HTMLCanvasElement.prototype.getContext;
-            HTMLCanvasElement.prototype.getContext=function(type,...args){
-              return type==='webgl2'?null:context.call(this,type,...args);
-            }""")
-        p.reload()
-        p.click('a[href="#studio"]')
-        p.wait_for_selector('#preview [data-avatar="human"][data-status="estimate"] canvas[data-renderer="cpu"]', timeout=12000)
-        stage = p.locator("#preview .try-screen")
-        p.click('[data-turn="reset"]')
-        expect(p.locator(".try-angle")).to_have_text("0°")
-        self.shot("try-cpu")
-        p.click('[data-turn="portrait"]')
-        self.shot("try-cpu-face")
-        p.click('[data-turn="reset"]')
-        before = stage.screenshot()
-        p.click('[data-turn="right"]')
-        expect(p.locator(".try-angle")).to_have_text("45°")
-        self.assertNotEqual(before, stage.screenshot())
-        p.select_option('#editor [name=top]', 'hood')
-        p.fill('#editor [name=shirtColor]', '#d65232')
-        self.shot("try-cpu-side")
-        with p.expect_download(timeout=10000) as photo:
-            p.click('[data-turn="snapshot"]')
-        with Image.open(photo.value.path()) as png:
-            self.assertEqual(png.size, (1080, 1350))
-            red, green, blue = png.getpixel((540, 550))[:3]
-            self.assertGreater(red, green + 50)
-        p.click('[data-turn="feet"]')
-        self.shot("try-cpu-feet")
-        p.select_option('#editor [name=accessory]', 'none')
-        p.fill('#editor [name=name]', 'Offline')
-        p.click('#editor button[type=submit]')
-        expect(p.locator('.looks h3')).to_have_text("Offline")
-        self.assertEqual(self.errors, [])
-
-    def test_turntable(self):
-        p = self.p
-        p.click('a[href="#studio"]')
-        stage = p.locator("#preview .try-screen")
-        p.wait_for_selector('.try-on[data-status="estimate"] canvas', timeout=12000)
-        expect(p.locator('#preview .try-on')).to_have_attribute("data-avatar","human")
-        self.shot("try-default")
-        p.click('[data-turn="portrait"]')
-        self.shot("try-face")
-        p.click('[data-turn="reset"]')
-        expect(p.locator(".try-angle")).to_have_text("0°")
-        self.shot("try-front")
-        before = stage.screenshot()
-        stage.press("ArrowRight")
-        expect(p.locator(".try-angle")).to_have_text("45°")
-        self.assertNotEqual(before, stage.screenshot())
-        p.select_option("#editor [name=top]", "hood")
-        p.select_option("#editor [name=pants]", "jogger")
-        p.fill('#editor [name=shirtColor]', '#d65232')
-        self.shot("try-hood")
-        with p.expect_download(timeout=10000) as photo:
-            p.click('[data-turn="snapshot"]')
-        with Image.open(photo.value.path()) as png:
-            self.assertEqual(png.size, (1080, 1350))
-            self.assertLess(png.getpixel((540, 550))[1], 190)
-            # A portrait export must reproject the same garment without squeezing it.
-            self.assertLess(png.getpixel((420, 550))[1], 190)
-        if os.getenv("CLOSET_SCREENSHOTS"):
-            photo.value.save_as(".qa/try-3d.png")
-        for _ in range(3):
-            p.click('[data-turn="right"]')
-        expect(p.locator(".try-angle")).to_have_text("180°")
-        self.shot("try-back")
-        p.select_option("#editor [name=top]", "jersey")
-        p.select_option("#editor [name=pants]", "short")
-        p.select_option("#editor [name=accessory]", "bag")
-        p.select_option("#editor [name=id]", index=2)
-        p.click('[data-turn="reset"]')
-        self.shot("try-bag")
-        box = stage.bounding_box()
-        x = box["x"]+box["width"]*.5
-        y = box["y"]+box["height"]*.5
-        p.mouse.move(x,y)
-        p.mouse.down()
-        p.mouse.move(x+105,y,steps=6)
-        p.mouse.up()
-        expect(p.locator(".try-angle")).to_have_text("90°")
-        self.shot("try-side")
-        p.click('[data-turn="portrait"]')
-        self.shot("try-profile")
-        p.click('[data-turn="feet"]')
-        self.shot("try-feet")
-        p.click('[data-turn="play"]')
-        expect(p.locator(".try-angle")).not_to_have_text("0°")
-        p.click('[data-turn="play"]')
-        expect(p.locator('[data-turn="play"]')).to_have_attribute("aria-pressed", "false")
-        p.set_viewport_size({"width":390,"height":844})
-        p.click('[data-turn="reset"]')
-        self.shot("try-phone")
-        self.assertLessEqual(p.evaluate("document.body.scrollWidth"),390)
-        p.set_viewport_size({"width":320,"height":740})
-        p.click('[data-turn="play"]')
-        bar = p.locator(".try-buttons").bounding_box()
-        panel = p.locator(".try-on").bounding_box()
-        self.assertGreaterEqual(bar["x"],panel["x"])
-        self.assertLessEqual(bar["x"]+bar["width"],panel["x"]+panel["width"])
-        p.click('[data-turn="play"]')
-        p.click('a[href="#owned"]')
-        expect(p.locator(".try-screen")).to_have_count(0)
+        expect(p.locator('.inspect')).to_have_count(6)
+        expect(p).to_have_url(self.live_server_url+"/closet/#owned")
+        expect(p.locator('a[href="#studio"], #editor, #open-photo, .try-on')).to_have_count(0)
+        p.click('[data-cmd="badges"]')
+        expect(p.locator('#sheet')).not_to_contain_text("outfit")
         self.assertEqual(self.errors, [])
 
     def test_room(self):
@@ -208,25 +86,6 @@ class VirtualCloset(StaticLiveServerTestCase):
         p.click('a[href="#dream"]')
         expect(p.locator(".holo")).to_have_count(3)
         self.shot("dreams")
-        p.click('a[href="#studio"]')
-        p.fill('#editor [name="name"]',"Day 1")
-        p.select_option('#editor [name=top]',"hood")
-        self.shot("studio")
-        p.click('#editor button[type=submit]')
-        p.wait_for_selector(".looks article")
-        p.click('[data-cmd="showLook"]')
-        p.wait_for_selector('#sheet .try-on[data-status="estimate"] canvas', timeout=12000)
-        p.click('#sheet [data-turn="left"]')
-        p.keyboard.press('Escape')
-        expect(p.locator('#sheet canvas')).to_have_count(0)
-        expect(p.locator('#preview canvas')).to_be_visible()
-        with p.expect_download(timeout=6000) as outfit:
-            p.click('[data-cmd="downloadLook"]')
-        with Image.open(outfit.value.path()) as png:
-            self.assertEqual(png.size, (1080, 1350))
-            self.assertEqual(png.format, "PNG")
-        if os.getenv("CLOSET_SCREENSHOTS"):
-            outfit.value.save_as(".qa/outfit.png")
         expect(p.locator('[data-cmd="privacy"]')).to_contain_text("Riêng tư")
         p.click('a[href="#wrapped"]')
         p.wait_for_selector("#report")
@@ -244,10 +103,7 @@ class VirtualCloset(StaticLiveServerTestCase):
         p.fill('#manual [name=color]',"Trắng")
         p.click('#sheet button[type=submit]')
         expect(p.locator(".inspect")).to_have_count(7)
-        p.click('a[href="#studio"]')
-        p.select_option('#editor [name=id]',label='Retro Test · EU 40')
-        p.wait_for_selector('#preview [data-status="estimate"] canvas', timeout=9000)
-        expect(p.locator('#preview .try-hint')).to_contain_text('Giày minh họa')
+        expect(p.locator(".rack")).to_contain_text("Retro Test")
         self.assertEqual(self.errors,[])
 
     def test_dream_from_product_and_model(self):
@@ -294,20 +150,12 @@ class VirtualCloset(StaticLiveServerTestCase):
         p.click('[data-cmd="privacy"]')
         p.click('[data-cmd="visibility"]')
         expect(p.locator('[data-cmd="privacy"]')).to_contain_text("Công khai")
-        p.click('a[href="#studio"]')
-        p.fill('#editor [name="name"]', 'Visitor look')
-        p.click('#editor button[type=submit]')
-        p.click('[data-cmd="publish"]')
-        expect(p.locator('[data-cmd="send"]')).to_be_visible()
         p.click('[data-cmd="privacy"]')
         public_url = p.locator("#sheet a").get_attribute("href")
         other = self.browser.new_page()
         other.goto(self.live_server_url+public_url)
         expect(other.locator(".inspect")).to_have_count(6)
-        other.click('[data-cmd="showLook"]')
-        other.wait_for_selector('#sheet .try-on[data-status="estimate"] canvas', timeout=12000)
-        expect(other.locator('#sheet-title')).to_have_text("Visitor look")
-        other.keyboard.press("Escape")
+        expect(other.locator('#shared-looks, .looks')).to_have_count(0)
         other.locator(".inspect").first.click()
         expect(other.locator(".pair-facts")).to_have_count(0)
         other.click("[data-closet-model]")

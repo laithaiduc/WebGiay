@@ -1,32 +1,30 @@
 # Tuấn Anh Store
 
-[Mở cửa hàng](https://webgiay-woad.vercel.app/) · [Bộ sưu tập](https://webgiay-woad.vercel.app/collections/) · [Phối đồ 3D](https://webgiay-woad.vercel.app/closet/#studio) · [API sản phẩm](https://webgiay-woad.vercel.app/api/products/)
+[Mở cửa hàng](https://webgiay-woad.vercel.app/) · [Bộ sưu tập](https://webgiay-woad.vercel.app/collections/) · [Tủ giày](https://webgiay-woad.vercel.app/closet/) · [API sản phẩm](https://webgiay-woad.vercel.app/api/products/)
 
 ## Tổng quan
 
-Tuấn Anh Store là cửa hàng sneaker có tủ giày cá nhân và phòng phối đồ 3D. Bạn có thể tìm giày theo môn thể thao, xem mẫu từ nhiều góc rồi thử phối với quần áo. Sau khi bạn xác nhận đã nhận hàng, đôi giày sẽ xuất hiện trong tủ cùng đúng cỡ đã mua.
-
-![Phòng phối đồ với nhân vật 3D, giày, áo, quần và phụ kiện tùy chọn](docs/screenshots/outfit-studio.jpg)
+Tuấn Anh Store là cửa hàng sneaker có tủ giày cá nhân. Bạn có thể tìm giày theo môn thể thao, xem giày 3D và thêm mẫu yêu thích vào tủ mơ ước. Sau khi bạn xác nhận đã nhận hàng, đôi giày sẽ xuất hiện trong tủ cùng đúng cỡ đã mua.
 
 ### Trải nghiệm trong vài phút
 
 1. Mở [danh mục giày chạy bộ cỡ 42](https://webgiay-woad.vercel.app/?category=running&size=42#products). Chọn **Xem 3D** và kéo để xoay giày. Danh mục mẫu có 27 sản phẩm, 8 loại giày và 6 bộ sưu tập.
-2. [Tạo tài khoản](https://webgiay-woad.vercel.app/register/) và mở **Tủ giày → Phối đồ**. Khi tủ trống, bạn có thể thử giày mẫu, đổi màu áo, quần và phụ kiện, xoay nhân vật 360° rồi tải ảnh PNG.
-3. Để lưu một bộ đồ, vào **Bộ sưu tập → Thêm giày** trong tủ. Bạn có thể chọn mẫu có sẵn hoặc nhập một đôi mua ở nơi khác. Trở lại phòng phối đồ, chọn đôi vừa thêm, đặt tên và bấm **Lưu outfit**.
+2. [Tạo tài khoản](https://webgiay-woad.vercel.app/register/) và mở **Tủ giày → Bộ sưu tập → Thêm giày**. Bạn có thể chọn mẫu có sẵn hoặc nhập một đôi mua ở nơi khác.
+3. Chọn một đôi giày trong tủ để ghi lại tình trạng và số lần sử dụng. Với mẫu có trong cửa hàng, bấm **Xem 3D** để xoay và phóng to.
 
 ![Tủ giày thử nghiệm với sáu đôi giày, đèn từng ngăn và tùy chọn gợi ý giày](docs/screenshots/closet.jpg)
 
 Tủ mặc định ở chế độ riêng tư. Bạn có thể kéo thả để sắp xếp giày, theo dõi lượt đi, mở khóa chủ đề và xem tổng kết năm. **Tủ mơ ước** lưu mẫu cùng cỡ muốn mua dưới dạng hologram. Khi chia sẻ tủ, giá mua, ghi chú và lịch sử đơn hàng vẫn được giữ riêng.
 
-**Phạm vi bản triển khai.** Hệ thống ghi nhận đơn hàng và hỗ trợ xác nhận đã nhận hàng thủ công. Chưa tích hợp thanh toán trực tuyến hoặc theo dõi vận chuyển. Nhân vật dùng vóc dáng cố định. Giày chưa có tệp GLB được dựng gần đúng từ ảnh.
+**Phạm vi bản triển khai.** Hệ thống ghi nhận đơn hàng và hỗ trợ xác nhận đã nhận hàng thủ công. Chưa tích hợp thanh toán trực tuyến hoặc theo dõi vận chuyển. Giày chưa có tệp GLB được dựng gần đúng từ ảnh.
 
 ### Cấu trúc dự án
 
 | Thành phần | Vai trò |
 | --- | --- |
 | [cart/](cart/) | Danh mục, bộ lọc, tài khoản, giỏ hàng, đơn hàng, giao diện Django và REST API |
-| [closet/](closet/) | Tủ cá nhân, quyền chia sẻ, trang phục, huy hiệu và tổng kết năm |
-| [frontend/](frontend/) | Mã nguồn Three.js, trình dựng hình bằng CPU và công cụ tạo nhân vật |
+| [closet/](closet/) | Tủ cá nhân, quyền chia sẻ, huy hiệu và tổng kết năm |
+| [frontend/](frontend/) | Trình xem giày Three.js và trình dựng hình bằng CPU |
 | [static/](static/) | JavaScript đã đóng gói, CSS, phông chữ, ảnh sản phẩm và mô hình 3D |
 | [tuananhstore/](tuananhstore/) | Cấu hình Django, định tuyến, SQLite khi phát triển và PostgreSQL trên Vercel |
 
@@ -66,15 +64,9 @@ Mở [cửa hàng](http://127.0.0.1:8000/) hoặc [trang quản trị](http://12
 - [Tủ mơ ước](http://127.0.0.1:8000/closet/#dream) lưu riêng từng mẫu và cỡ EU, độc lập với danh sách yêu thích. Thêm từ tủ hoặc trang sản phẩm. Khi nhận đúng mẫu và cỡ, hologram chuyển thành đôi đã sở hữu. Thông báo giảm giá và có lại cỡ hiển thị trong tủ sau khi tải lại. Cần lưu sản phẩm qua Admin hoặc `Product.save()` để kích hoạt thông báo. Cập nhật hàng loạt bằng `QuerySet.update()` bỏ qua tín hiệu này.
 - Kéo tay nắm hoặc bấm vào đó để chọn ngăn. Bấm vào giày để ghi lượt đi, đánh giá, ghi chú, cập nhật bảo hành, chỉnh LED riêng hoặc mua lại mẫu có bán. **Hôm nay đi giày gì?** tính theo dịp, thời tiết và tông màu do bạn chọn, kết hợp lịch sử sử dụng.
 - Chọn **Xem 3D** ngay trong chi tiết giày có liên kết với sản phẩm của cửa hàng. Tính năng này dùng chung trình xem với trang sản phẩm, áp dụng cho cả tủ mơ ước và tủ công khai. Đóng trình xem để tiếp tục chỉnh sửa ghi chú.
-- Mục **Tùy chỉnh** có bảy chủ đề. Sáu cấp có mốc 0, 50, 120, 240, 420 và 700 XP. Mỗi đôi nhận qua đơn cộng 50 XP, đôi thêm tay cộng 20 XP, đánh giá sao cộng 15 XP mỗi đôi, mỗi outfit cộng 20 XP và hồ sơ đủ họ tên, email, điện thoại, địa chỉ cộng 50 XP. XP và huy hiệu tính theo dữ liệu hiện còn, có thể giảm khi xóa. Chọn **Huy hiệu** để xem điều kiện mở khóa.
-- [Phối đồ 3D](http://127.0.0.1:8000/closet/#studio) hiển thị nhân vật mặc áo, quần, phụ kiện và đôi giày đã chọn. Tủ trống có thể thử giày mẫu trước. Cần ít nhất một đôi trong bộ sưu tập để lưu outfit. Nút **Xem 3D** mở lại bộ đã lưu, kể cả trên trang được chia sẻ.
-- Kéo ngang hoặc dùng phím mũi tên để xoay 360°. Bấm **Tự xoay** để xem liên tục. Dùng nút + và − hoặc chụm hai ngón để thu phóng. Kéo dọc sau khi phóng to để thay đổi vùng nhìn. **Chân dung** đưa máy ảnh đến khuôn mặt và vai, **Giày** chuyển đến cận cảnh chân, **Đặt lại** hoặc Home trở về toàn thân. Nút máy ảnh lưu PNG 1080 × 1350 theo góc đang xem.
-- Nhân vật dùng [tài nguyên MakeHuman và trang phục đã chỉnh sửa](frontend/character-assets.md). Trình duyệt tải khoảng 1,87 MB mô hình và vật liệu từ máy chủ của cửa hàng khi mở phòng thử. Nếu thiếu tệp nhân vật, phòng thử dùng mẫu 3D đơn giản.
-- Nhân vật và trang phục là mô hình minh họa theo một vóc dáng cố định, không đo độ vừa vặn. Với GLB, nên cung cấp một chiếc giày có trục Y hướng lên, mũi hướng -X hoặc +Z. Giày chỉ có ảnh dùng hình khối ước lượng.
-- Nếu trình duyệt không khởi tạo được WebGL 2, Outfit Studio tự vẽ cùng mô hình 3D bằng CPU lên Canvas. Bạn vẫn xoay, thay đồ, xem cận cảnh và chụp ảnh được. Chuyển động có thể chậm hơn và ánh sáng có thể khác. Bản phối 2D chỉ xuất hiện trong khung thử đồ nếu không thể chạy trình xem 3D.
+- Mục **Tùy chỉnh** có bảy chủ đề. Sáu cấp có mốc 0, 50, 120, 240, 420 và 700 XP. Mỗi đôi nhận qua đơn cộng 50 XP, đôi thêm tay cộng 20 XP, đánh giá sao cộng 15 XP mỗi đôi và hồ sơ đủ họ tên, email, điện thoại, địa chỉ cộng 50 XP. XP và huy hiệu tính theo dữ liệu hiện còn, có thể giảm khi xóa. Chọn **Huy hiệu** để xem điều kiện mở khóa.
 - [Wrapped](http://127.0.0.1:8000/closet/#wrapped) tính theo năm chọn từ những đôi còn trong tủ, có ngày mua trước hoặc trong năm đó. Lượt dùng ban đầu được ghi vào ngày mua. Các lần bấm **Đã đi hôm nay** được ghi theo ngày thực tế. Ảnh PNG tải về mặc định ẩn tổng giá.
-- Có thể tải ảnh PNG 1080 × 1350 của outfit đã lưu ngay cả khi tủ riêng tư. Ảnh gồm tên outfit, hình trang phục, ảnh giày, tên giày và màu. Tải ảnh không thay đổi trạng thái chia sẻ trên web.
-- Khi bật công khai, [Cộng đồng](http://127.0.0.1:8000/closet/community/) hiển thị tủ, tên và ảnh giày đã sở hữu, cỡ, màu cùng các outfit được cho phép chia sẻ. Thành viên có thể thả tim hoặc theo dõi. Giá mua, ghi chú, đánh giá, lượt dùng, tủ mơ ước và đơn hàng luôn riêng tư. Chuyển tủ về riêng tư cũng tắt chia sẻ từng outfit. Để gửi liên kết cho bạn bè ngoài máy, cần triển khai website ở địa chỉ họ truy cập được.
+- Khi bật công khai, [Cộng đồng](http://127.0.0.1:8000/closet/community/) hiển thị tủ, tên và ảnh giày đã sở hữu, cỡ, màu. Thành viên có thể thả tim hoặc theo dõi. Giá mua, ghi chú, đánh giá, lượt dùng, tủ mơ ước và đơn hàng luôn riêng tư. Chuyển tủ về riêng tư để ngừng chia sẻ. Để gửi liên kết cho bạn bè ngoài máy, cần triển khai website ở địa chỉ họ truy cập được.
 
 ## Danh mục và bộ sưu tập
 
@@ -114,7 +106,7 @@ $env:POSTGRES_PORT = "5432"
 
 Ứng dụng chạy Django qua WSGI trên Python 3.13 ở Singapore. Khi sửa Three.js, chạy `npm run build` để cập nhật `static/js/viewer.js` trước khi triển khai. Vercel thu thập tệp tĩnh từ Django. Tệp `.vercelignore` loại dữ liệu SQLite trên máy, môi trường ảo, thư mục kiểm thử và bản dự án lồng bên trong.
 
-- Bản xem thử dùng `vercel deploy --prod --env CATALOG_PREVIEW=1 --build-env CATALOG_PREVIEW=1`. Danh mục SQLite độc lập được tạo trong lúc build. Bản này cho phép xem và phối đồ với giày mẫu, chặn đăng nhập, cập nhật dữ liệu và đặt hàng. Biến này chỉ được cấp cho lần triển khai xem thử.
+- Bản xem thử dùng `vercel deploy --prod --env CATALOG_PREVIEW=1 --build-env CATALOG_PREVIEW=1`. Danh mục SQLite độc lập được tạo trong lúc build. Bản này cho phép xem sản phẩm và xoay giày 3D, chặn đăng nhập, cập nhật dữ liệu và đặt hàng. Biến này chỉ được cấp cho lần triển khai xem thử.
 - Để chạy bản đầy đủ, đặt `DJANGO_SECRET_KEY` dạng Sensitive và liên kết PostgreSQL qua `DATABASE_URL` hoặc `POSTGRES_URL` trong môi trường Production. Triển khai bằng `vercel deploy --prod` khi không đặt `CATALOG_PREVIEW`. Lệnh build chạy migration và chỉ thêm sản phẩm mẫu nếu danh mục trống. Không tự động chuyển dữ liệu khách hàng từ máy phát triển.
 - Các tên miền do Vercel cấp lấy từ biến hệ thống. Khai báo tên miền riêng trong `DJANGO_ALLOWED_HOSTS` nếu có. Trên Vercel, tệp GLB do quản trị viên tải lên lưu trong PostgreSQL, giới hạn 4 MiB mỗi tệp. Ảnh tủ giày vẫn lưu cùng từng đôi và sử dụng quyền xem của tủ.
 

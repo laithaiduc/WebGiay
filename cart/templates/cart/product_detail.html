@@ -13,9 +13,7 @@
       <p class="eyebrow"><i></i>{{ product.get_category_display }}</p>
       <h1>{{ product.name }}</h1>
       <p class="info">{{ product.price|vnd }} ₫ {% if product.on_sale %}<del>{{ product.original_price|vnd }} ₫</del>{% endif %} {% if product.colorway %}<span>{{ product.colorway }}</span>{% endif %}</p>
-      {% if request.catalog_preview %}
-      <a class="button" href="{% url 'closet' %}?shoe={{ product.pk }}#studio">Thử phối đồ 3D</a>
-      {% else %}
+      {% if not request.catalog_preview %}
       <form method="post" action="{% url 'add_to_cart_api' %}">
         {% csrf_token %}
         <input type="hidden" name="product_id" value="{{ product.pk }}">

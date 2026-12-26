@@ -1,10 +1,10 @@
 import {$,all,state as s,pairs,dreams,pair,product,esc,money,date,icon,action as btn,options,field,select,save,
   sheet,modal,toast,post,change,share,shoe,cutouts,reduced} from './common.js';
 
-import {studio,styleActions,wrapped,closeStudio} from './studio.js?v=studio-human-1';
-import {tools,decorate,settings,stickers,spin} from './tools.js';
+import {wrapped,exportWrapped} from './wrapped.js';
+import {tools,decorate,settings,stickers,spin} from './tools.js?v=closet-3';
 const root=$('#closet'), area=$('#area');
-const tab=()=>s.private&&['dream','studio','wrapped'].includes(location.hash.slice(1))?location.hash.slice(1):'owned';
+const tab=()=>s.private&&['dream','wrapped'].includes(location.hash.slice(1))?location.hash.slice(1):'owned';
 const list=()=>tab()==='dream'?dreams:pairs;
 function header(){
   const rank=s.levels?.[s.level-1],next=s.levels?.[s.level];
@@ -19,13 +19,13 @@ function header(){
     <div class="room-tools">${s.private?level+btn('settings','Tùy chỉnh')+btn('privacy',s.public?'Công khai ↗':icon('lock')+' Riêng tư'):social}</div>`;
 }
 function render(){
-  closeStudio();
+  if(location.hash==='#studio')history.replaceState(null,'','#owned');
   sheet.close();
-  if(s.preview)return studio();
-  const items=[['owned','Bộ sưu tập',pairs.length],['dream','Tủ mơ ước',dreams.length],['studio','Phối đồ',s.outfits.length],['wrapped','Wrapped','']];
+
+  const items=[['owned','Bộ sưu tập',pairs.length],['dream','Tủ mơ ước',dreams.length],['wrapped','Wrapped','']];
   $('#tabs').innerHTML=(s.private?items.map(([k,title,n])=>`<a href="#${k}" class="${tab()===k?'on':''}">${title} <small>${n}</small></a>`).join('')+btn('badges','Huy hiệu'):'')+
     '<a class="community" href="/closet/community/">Cộng đồng ↗</a>';
-  if(tab()==='studio'||s.single)return studio();
+
   if(tab()==='wrapped')return wrapped(s.wrapped);
   const dreaming=tab()==='dream',arr=list(),notices=dreams.filter(p=>p.notice);
   area.innerHTML=`<div class="shelf-toolbar">
@@ -38,11 +38,9 @@ function render(){
       <div class="rack-head"><span>TA / ${esc(settings.theme)}</span><span>${dreaming?'DREAM':'COLLECTION'} — ${String(arr.length).padStart(2,'0')}</span></div>
       <div class="rack"></div>
     </div>
-    <p class="sc-help">${s.private?(arr.length?'Kéo tay nắm để đổi vị trí. Chọn một đôi để xem chi tiết.':dreaming?'Chọn mẫu và cỡ bạn muốn. Khi nhận hàng, hình chiếu sẽ chuyển thành đôi thật.':'Thêm giày đã có hoặc xác nhận đã nhận hàng trong <a href="/profile/orders/">Đơn hàng</a>.'):'Chọn một đôi để xem sản phẩm.'}</p>
-    ${!s.private?'<section id="shared-looks"></section>':''}`;
+    <p class="sc-help">${s.private?(arr.length?'Kéo tay nắm để đổi vị trí. Chọn một đôi để xem chi tiết.':dreaming?'Chọn mẫu và cỡ bạn muốn. Khi nhận hàng, hình chiếu sẽ chuyển thành đôi thật.':'Thêm giày đã có hoặc xác nhận đã nhận hàng trong <a href="/profile/orders/">Đơn hàng</a>.'):'Chọn một đôi để xem sản phẩm.'}</p>`;
   decorate(settings);
   drawShelf();
-  if(!s.private&&s.outfits.length)studio(true);
 }
 function slot(p,i){
   const item=product(p.product), locked=p.dream&&item&&(item.unavailable.includes(p.size)||p.size<item.low||p.size>item.high);
@@ -139,7 +137,7 @@ function move(id){
   modal('Đổi vị trí',`<form data-action="move" data-id="${id}">${select('Ngăn tủ','position',Object.fromEntries(arr.map((a,i)=>[i,'#'+(i+1)+' · '+a.name])),arr.indexOf(pair(id)))}${save('Đặt vào ngăn')}</form>`);
 }
 
-const commands={...tools,...styleActions,close:()=>sheet.close(),move,
+const commands={...tools,export:exportWrapped,close:()=>sheet.close(),move,
   add:()=>tools.add(tab()==='dream'), wear:id=>change('wear',{id}),
   delete:id=>{if(confirm('Gỡ đôi này và lịch sử sử dụng khỏi tủ?'))return change('delete',{id})},
   visibility:()=>change('privacy',{public:s.public?0:1}), copy:()=>share(s.url),
@@ -172,7 +170,7 @@ root.addEventListener('submit',async e=>{
       const arr=list(),order=arr.filter(p=>p.id!==+f.dataset.id);
       order.splice(+data.get('position'),0,pair(f.dataset.id));
       await reorder(order,arr);
-    }else await change(cmd,data,cmd==='outfit'?'studio':null);
+    }else await change(cmd,data);
   }catch(error){toast(error.message)}
   finally{button.disabled=false}
 });
@@ -189,5 +187,5 @@ document.addEventListener('click',e=>{
   setTimeout(()=>location.assign(link.href),470);
 });
 window.addEventListener('pageshow',()=>root.classList.remove('leaving'));
-if(!s.preview)header();
+header();
 render();

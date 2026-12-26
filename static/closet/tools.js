@@ -124,8 +124,8 @@ function customize(){
 }
 function badges(){
   modal('Cấp độ & huy hiệu',`<p class="xp-label">${s.levels[s.level-1][1]} · ${s.xp} XP</p>
-    <p>Nhận hàng +50 XP/đôi · Thêm thủ công +20 · Chấm sao +15 · Lưu outfit +20 · Hoàn tất hồ sơ +50.</p>
-    <div class="medals">${s.badges.map(([title,text,won],i)=>`<div class="${won?'won':''}"><span>${['🏆','🔥','🌈','👑','🎨','💎'][i]}</span><b>${title}</b><small>${text}</small></div>`).join('')}</div>
+    <p>Nhận hàng +50 XP/đôi · Thêm thủ công +20 · Chấm sao +15 · Hoàn tất hồ sơ +50.</p>
+    <div class="medals">${s.badges.map(([title,text,won],i)=>`<div class="${won?'won':''}"><span>${['🏆','🔥','🌈','👑','💎'][i]}</span><b>${title}</b><small>${text}</small></div>`).join('')}</div>
     ${s.levels.map(([xp,name,prize],i)=>`<p class="prize"><b>${s.level>i?'✓':'○'} ${name} · ${xp} XP</b>${prize}</p>`).join('')}`);
 }
 function today(){
@@ -155,7 +155,7 @@ export async function spin(data){
   modal('Hôm nay chọn '+p.name,`<div class="spotlight">${shoe(p)}</div><p>${esc(s.categories[p.category])} · EU ${p.size} · Đã dùng ${p.uses} lần</p><div class="row">${btn('wear','Đã đi hôm nay','primary',p.id)+btn('today','Chọn lại')}</div>`);
 }
 function privacy(){
-  modal('Chia sẻ tủ',`<p>${s.public?'Khách có thể xem tên tủ, các đôi đã sở hữu và outfit bạn cho phép chia sẻ. Chuyển về riêng tư sẽ ẩn tất cả outfit.':'Chỉ bạn nhìn thấy tủ này. Khi bật công khai, mọi người có thể xem tên tủ, ảnh của giày đã sở hữu, màu và cỡ. Hãy kiểm tra nội dung ảnh trước khi chia sẻ.'}</p>
+  modal('Chia sẻ tủ',`<p>${s.public?'Khách có thể xem tên tủ, ảnh các đôi giày đã sở hữu, màu và cỡ. Chuyển về riêng tư để ngừng chia sẻ.':'Chỉ bạn nhìn thấy tủ này. Khi bật công khai, mọi người có thể xem tên tủ, ảnh của giày đã sở hữu, màu và cỡ. Hãy kiểm tra nội dung ảnh trước khi chia sẻ.'}</p>
     <p>Giá mua, đơn hàng, ghi chú, số lần dùng và tủ mơ ước luôn riêng tư.</p>
     <div class="row">${s.public?btn('copy','Chia sẻ','primary')+`<a class="sc-btn" href="${s.url}">Xem trang công khai</a>`:''}
     ${btn('visibility',s.public?'Chuyển về riêng tư':'Bật tủ công khai',s.public?'danger':'primary')}</div>`);

@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="{% static 'css/catalog.css' %}">
   <link rel="stylesheet" href="{% static 'css/accounts.css' %}">
   {% block extra_head %}{% endblock %}
-  <script defer src="{% static 'js/store.js' %}"></script>
+  <script defer src="{% static 'js/store.js' %}?v=shoes-3"></script>
 </head>
 <body>
 {% include "cart/icons.html" %}
@@ -26,7 +26,7 @@
       <a {% if landing %}aria-current="page"{% endif %} href="/">Trang chủ</a>
       <a href="/#products">Sản phẩm</a>
       <a href="{% url 'collections' %}" {% if collection or collection_index %}aria-current="page"{% endif %}>Bộ sưu tập</a>
-      <a href="{% url 'closet' %}" {% if title %}aria-current="page"{% endif %}>{% if request.catalog_preview %}Phối đồ 3D{% else %}Tủ giày{% endif %}</a>
+      {% if not request.catalog_preview %}<a href="{% url 'closet' %}" {% if title %}aria-current="page"{% endif %}>Tủ giày</a>{% endif %}
       <a href="/?category=lifestyle" {% if category == 'lifestyle' %}aria-current="page"{% endif %}>Thời trang</a>
     </nav>
     <div class="tools">
@@ -34,9 +34,7 @@
         <button aria-label="Tìm kiếm"><svg><use href="#search"/></svg></button>
         <input type="search" name="q" placeholder="Tìm kiếm" aria-label="Tìm sản phẩm" value="{{ query }}" maxlength="100">
       </form>
-      {% if request.catalog_preview %}
-      <a class="signin-link" href="{% url 'closet' %}#studio" aria-label="Phối đồ 3D"><svg><use href="#cube"/></svg><span>Thử đồ</span></a>
-      {% else %}
+      {% if not request.catalog_preview %}
       <a class="icon {% if saved %}active{% endif %}" href="/?saved=1" aria-label="Yêu thích"><svg><use href="#heart"/></svg></a>
       <a href="{% url 'cart_page' %}" class="icon bag" aria-label="Giỏ hàng, {{ count }} đôi"><svg><use href="#bag"/></svg><span>{{ count }}</span></a>
       {% if user.is_authenticated %}
@@ -58,12 +56,12 @@
   </div>
 </header>
 <main id="main">
-  {% if request.catalog_preview %}<p class="notice">Bản xem thử · <a href="{% url 'closet' %}#studio">Phối đồ 3D</a> · Chưa nhận đơn hàng</p>{% endif %}
+  {% if request.catalog_preview %}<p class="notice">Bản xem thử · Chưa nhận đơn hàng</p>{% endif %}
   {% for message in messages %}<p class="notice {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}
   {% block content %}{% endblock %}
 </main>
 <footer class="wrap">© {% now "Y" %} Tuấn Anh Store <a href="#main">Về đầu trang ↑</a></footer>
-<dialog id="viewer" aria-labelledby="model-name" data-script="{% static 'js/viewer.js' %}?v=studio-human-1">
+<dialog id="viewer" aria-labelledby="model-name" data-script="{% static 'js/viewer.js' %}?v=shoes-3">
   <div class="dialog-head"><h2 id="model-name"></h2><button class="icon" aria-label="Đóng" autofocus><svg><use href="#close"/></svg></button></div>
   <div id="stage" tabindex="0" aria-label="Dùng các phím mũi tên để xoay, dấu cộng và trừ để thu phóng"></div>
   <p id="status" role="status"></p>

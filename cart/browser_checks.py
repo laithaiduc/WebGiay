@@ -33,16 +33,12 @@ class CatalogPreview(StoreBrowserCase):
         self.start_browser()
         page = self.page
         page.goto(f"{base}/products/{product_id}/")
-        page.get_by_text("Thử phối đồ 3D", exact=True).click()
-        page.wait_for_selector('.try-on[data-avatar="human"][data-status="estimate"] canvas', timeout=30000)
-        expect(page.locator('#editor [name="id"]')).to_have_value(str(product_id))
-        expect(page.locator('#editor [name="id"] option')).to_have_count(27)
-        page.click('[data-turn="reset"]')
-        page.click('[data-turn="right"]')
-        expect(page.locator(".try-angle")).to_have_text("45°")
-        page.select_option('#editor [name="top"]', 'hood')
-        page.click('[data-turn="portrait"]')
-        expect(page.locator('#editor [type="submit"]')).to_have_count(0)
+        expect(page.locator('a[href*="#studio"], #buy-pair')).to_have_count(0)
+        page.click('.detail .view')
+        page.wait_for_selector('#stage canvas', timeout=15000)
+        page.keyboard.press('Escape')
+        page.goto(f"{base}/closet/")
+        expect(page.locator("#products")).to_be_visible()
         self.assertFalse(self.errors)
 
 

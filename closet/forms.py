@@ -10,11 +10,6 @@ CONDITIONS = ["Mới", "Như mới", "Tốt", "Đã cũ", "Cần sửa"]
 THEMES = {"Minimalist": 1, "Industrial": 1, "Japanese": 1, "Luxury": 4,
           "Cyberpunk": 4, "Streetwear": 4, "Futuristic": 6}
 STICKERS = ["none", "bolt", "crown", "star", "love"]
-LOOKS = {
-    "top": {"tee": "Áo thun", "hood": "Hoodie", "jersey": "Áo bóng rổ"},
-    "pants": {"jeans": "Jeans", "jogger": "Jogger", "short": "Quần short"},
-    "accessory": {"cap": "Mũ lưỡi trai", "bag": "Túi đeo chéo", "none": "Không dùng"},
-}
 
 
 def choice(values):
@@ -92,13 +87,3 @@ class Decor(Lighting):
     angle = forms.IntegerField(min_value=-25, max_value=25)
     sticker = choice(STICKERS)
     aura = forms.BooleanField(required=False)
-
-
-class Look(forms.Form):
-    name = forms.CharField(max_length=60)
-    top = choice(LOOKS["top"])
-    pants = choice(LOOKS["pants"])
-    accessory = choice(LOOKS["accessory"])
-    shirtColor = rgb()
-    pantsColor = rgb()
-    accent = rgb()
